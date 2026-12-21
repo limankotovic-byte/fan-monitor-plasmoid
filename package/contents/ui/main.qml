@@ -164,19 +164,6 @@ PlasmoidItem {
         Layout.preferredHeight: Layout.minimumHeight
         Layout.margins: 4
 
-        Rectangle {
-            anchors.left: parent.left
-            anchors.right: parent.right
-            anchors.bottom: parent.bottom
-            height: 2
-            z: 2
-            gradient: Gradient {
-                GradientStop { position: 0.0; color: colorAccentCyan }
-                GradientStop { position: 0.5; color: colorAccentPurple }
-                GradientStop { position: 1.0; color: colorAccentPink }
-            }
-        }
-
         Row {
             anchors.centerIn: parent
             spacing: 6
@@ -268,9 +255,25 @@ PlasmoidItem {
         }
 
         MouseArea {
+            id: compactMouseArea
             anchors.fill: parent
+            hoverEnabled: true
             onClicked: root.expanded = !root.expanded
             cursorShape: Qt.PointingHandCursor
+        }
+
+        Rectangle {
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.bottom: parent.bottom
+            height: 2
+            z: 2
+            visible: compactMouseArea.containsMouse
+            gradient: Gradient {
+                GradientStop { position: 0.0; color: colorAccentCyan }
+                GradientStop { position: 0.5; color: colorAccentPurple }
+                GradientStop { position: 1.0; color: colorAccentPink }
+            }
         }
 
         Connections {
@@ -428,7 +431,7 @@ PlasmoidItem {
                 Layout.fillWidth: true
                 spacing: 0
 
-                Item { Layout.preferredWidth: 44 }
+                Item { Layout.preferredWidth: 34 }
 
                 PlasmaComponents3.Label {
                     text: lastError
@@ -724,6 +727,7 @@ PlasmoidItem {
 
                                         RowLayout {
                                             Layout.fillWidth: true
+                                            Layout.bottomMargin: 8
                                             Text {
                                                 text: modelData + " fan"
                                                 color: modelData === "CPU" ? colorAccentCyan : colorAccentPink

@@ -160,7 +160,7 @@ class CompactUiRegressionTests(unittest.TestCase):
 
     def test_sensor_status_is_aligned_under_connected_badge(self):
         badge_pos = MAIN.index('text: hasData ? "Connected" : "No Data"')
-        status_row_pos = MAIN.index('Item { Layout.preferredWidth: 44 }')
+        status_row_pos = MAIN.index('Item { Layout.preferredWidth: 34 }')
         controls_pos = MAIN.index("// CONTROLS", badge_pos)
         self.assertGreater(status_row_pos, badge_pos)
         self.assertLess(status_row_pos, controls_pos)
@@ -171,8 +171,15 @@ class CompactUiRegressionTests(unittest.TestCase):
     def test_cpu_gpu_plot_labels_have_left_inset(self):
         self.assertIn("Layout.leftMargin: 12", MAIN)
 
+    def test_cpu_gpu_plot_labels_have_vertical_gap_before_graph(self):
+        self.assertIn("Layout.bottomMargin: 8", MAIN)
+
     def test_compact_logo_and_stripe_follow_theme_palette(self):
-        self.assertIn("anchors.bottom: parent.bottom", MAIN)
+        compact_start = MAIN.index("compactRepresentation: Item")
+        full_start = MAIN.index("// FULL REPRESENTATION", compact_start)
+        compact = MAIN[compact_start:full_start]
+        self.assertIn("visible: compactMouseArea.containsMouse", compact)
+        self.assertIn("hoverEnabled: true", compact)
         self.assertIn("function onColorAccentCyanChanged()", MAIN)
         self.assertIn("function onColorAccentPurpleChanged()", MAIN)
         self.assertIn("function onColorAccentPinkChanged()", MAIN)
