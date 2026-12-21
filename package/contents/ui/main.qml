@@ -68,14 +68,14 @@ PlasmoidItem {
     // ==========================================
     // THEME COLORS (original palettes plus Acer Nitro Red)
     // ==========================================
-    property color colorBgStart: themeIndex === 4 ? "#202020" : (themeIndex === 3 ? "#291416" : "#2a1b3d")
-    property color colorBgEnd: themeIndex === 4 ? "#101210" : (themeIndex === 3 ? "#140a0c" : "#1a0b2e")
-    property color colorAccentPink: themeIndex === 4 ? "#a8d84e" : (themeIndex === 3 ? "#ff7043" : "#ff75da")
-    property color colorAccentPurple: themeIndex === 4 ? "#5b8c00" : (themeIndex === 3 ? "#e51b23" : "#a05bff")
-    property color colorAccentCyan: themeIndex === 4 ? "#76b900" : (themeIndex === 3 ? "#ff343b" : "#00e8ff")
-    property color colorWarning: "#ffb84d"
-    property color colorCritical: themeIndex === 3 ? "#ff2633" : "#ff4757"
-    property color colorTextMuted: themeIndex === 4 ? "#aaaead" : (themeIndex === 3 ? "#c5aeb0" : "#a89fbb")
+    property color colorBgStart: themeIndex === 6 ? "#f3f6f9" : (themeIndex === 5 ? "#20252b" : (themeIndex === 4 ? "#202020" : (themeIndex === 3 ? "#291416" : "#2a1b3d")))
+    property color colorBgEnd: themeIndex === 6 ? "#dfe6ed" : (themeIndex === 5 ? "#111519" : (themeIndex === 4 ? "#101210" : (themeIndex === 3 ? "#140a0c" : "#1a0b2e")))
+    property color colorAccentPink: themeIndex === 6 ? "#294c70" : (themeIndex === 5 ? "#c6d5e3" : (themeIndex === 4 ? "#a8d84e" : (themeIndex === 3 ? "#ff7043" : "#ff75da")))
+    property color colorAccentPurple: themeIndex === 6 ? "#54469a" : (themeIndex === 5 ? "#758ba0" : (themeIndex === 4 ? "#5b8c00" : (themeIndex === 3 ? "#e51b23" : "#a05bff")))
+    property color colorAccentCyan: themeIndex === 6 ? "#007da8" : (themeIndex === 5 ? "#55c8f2" : (themeIndex === 4 ? "#76b900" : (themeIndex === 3 ? "#ff343b" : "#00e8ff")))
+    property color colorWarning: themeIndex === 6 ? "#985600" : "#ffb84d"
+    property color colorCritical: themeIndex === 6 ? "#c62828" : (themeIndex === 3 ? "#ff2633" : "#ff4757")
+    property color colorTextMuted: themeIndex === 6 ? "#485563" : (themeIndex === 5 ? "#aeb9c4" : (themeIndex === 4 ? "#aaaead" : (themeIndex === 3 ? "#c5aeb0" : "#a89fbb")))
 
     // ==========================================
     // HELPER FUNCTIONS
@@ -323,7 +323,7 @@ PlasmoidItem {
             }
             border.color: Qt.rgba(colorAccentPink.r, colorAccentPink.g, colorAccentPink.b, 0.3)
             border.width: 1
-            opacity: themeIndex === 0 || themeIndex === 3 || themeIndex === 4 ? 0.9 : 0.5
+            opacity: themeIndex === 0 || themeIndex === 3 || themeIndex === 4 || themeIndex === 5 || themeIndex === 6 ? 0.9 : 0.5
         }
 
         ColumnLayout {

@@ -137,6 +137,13 @@ class CompactUiRegressionTests(unittest.TestCase):
         self.assertIn('"NVIDIA (Green)"', config)
         self.assertIn('themeIndex === 4 ? "#76b900"', MAIN)
 
+    def test_dark_and_light_themes_have_distinct_contrast_palettes(self):
+        config = (ROOT / "package/contents/ui/ConfigGeneral.qml").read_text()
+        self.assertIn('"Dark (Graphite)"', config)
+        self.assertIn('"Light (Silver)"', config)
+        self.assertIn('themeIndex === 5 ? "#20252b"', MAIN)
+        self.assertIn('themeIndex === 6 ? "#f3f6f9"', MAIN)
+
     def test_theme_change_repaints_compact_panel_canvases(self):
         self.assertIn("fanCanvasCompact.requestPaint()", MAIN)
         self.assertIn("textCanvasCompact.requestPaint()", MAIN)
