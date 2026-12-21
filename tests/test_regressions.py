@@ -297,6 +297,13 @@ class PackageSanityTests(unittest.TestCase):
         config_ui = (ROOT / "package/contents/ui/ConfigGeneral.qml").read_text(encoding="utf-8")
         self.assertLess(config_ui.index('label: "Appearance"'), config_ui.index('label: "General Settings"'))
 
+    def test_settings_fields_have_compact_width_limits(self):
+        config_ui = (ROOT / "package/contents/ui/ConfigGeneral.qml").read_text(encoding="utf-8")
+        self.assertIn("Layout.maximumWidth: 250", config_ui)
+        self.assertIn("Layout.maximumWidth: 145", config_ui)
+        self.assertIn("Layout.maximumWidth: 125", config_ui)
+        self.assertIn("Layout.maximumWidth: 230", config_ui)
+
     def test_metadata_version(self):
         self.assertEqual(META["KPlugin"]["Version"], "2.0.0")
         self.assertEqual(META["KPlugin"]["Id"], "com.sexol123.acernitrofanmonitor")

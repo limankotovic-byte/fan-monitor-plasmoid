@@ -37,6 +37,8 @@ KCM.SimpleKCM {
 
         QQC2.ComboBox {
             id: themeComboBox
+            Layout.preferredWidth: 250
+            Layout.maximumWidth: 250
             Kirigami.FormData.label: "Widget Theme:"
             model: ["Utterly Sweet (Solid)", "Clean Window (Transparent)", "Utterly Sweet (Translucent)", "Acer Nitro (Red)", "NVIDIA (Green)", "Dark (Graphite)", "Light (Silver)"]
         }
@@ -56,6 +58,8 @@ KCM.SimpleKCM {
 
         QQC2.SpinBox {
             id: updateIntervalSpinBox
+            Layout.preferredWidth: 110
+            Layout.maximumWidth: 110
             Kirigami.FormData.label: "Update Interval (sec):"
             from: 1
             to: 60
@@ -89,6 +93,8 @@ KCM.SimpleKCM {
 
         QQC2.ComboBox {
             id: fanDisplayCombo
+            Layout.preferredWidth: 150
+            Layout.maximumWidth: 150
             Kirigami.FormData.label: "Fans to Display:"
             model: ["Both fans", "CPU fan", "GPU fan"]
             currentIndex: cfg_fanDisplayMode
@@ -96,6 +102,8 @@ KCM.SimpleKCM {
 
         QQC2.TextField {
             id: fanSeparatorField
+            Layout.preferredWidth: 90
+            Layout.maximumWidth: 90
             Kirigami.FormData.label: "Separator between RPMs:"
             text: " "
             placeholderText: "Space (default)"
@@ -104,6 +112,8 @@ KCM.SimpleKCM {
 
         QQC2.ComboBox {
             id: cpuFanIconSideCombo
+            Layout.preferredWidth: 145
+            Layout.maximumWidth: 145
             Kirigami.FormData.label: "CPU icon side of RPM:"
             model: ["Left of RPM", "Right of RPM"]
             currentIndex: cfg_cpuFanIconSide
@@ -111,6 +121,8 @@ KCM.SimpleKCM {
 
         QQC2.ComboBox {
             id: gpuFanIconSideCombo
+            Layout.preferredWidth: 145
+            Layout.maximumWidth: 145
             Kirigami.FormData.label: "GPU icon side of RPM:"
             model: ["Left of RPM", "Right of RPM"]
             currentIndex: cfg_gpuFanIconSide
@@ -123,24 +135,32 @@ KCM.SimpleKCM {
 
         ColorPicker {
             id: cpuFanIconColorPicker
+            Layout.preferredWidth: 230
+            Layout.maximumWidth: 230
             Kirigami.FormData.label: "CPU fan icon color:"
             fallbackColor: "#00e8ff"
         }
 
         ColorPicker {
             id: cpuFanTextColorPicker
+            Layout.preferredWidth: 230
+            Layout.maximumWidth: 230
             Kirigami.FormData.label: "CPU RPM text color:"
             fallbackColor: "#00e8ff"
         }
 
         ColorPicker {
             id: gpuFanIconColorPicker
+            Layout.preferredWidth: 230
+            Layout.maximumWidth: 230
             Kirigami.FormData.label: "GPU fan icon color:"
             fallbackColor: "#ff75da"
         }
 
         ColorPicker {
             id: gpuFanTextColorPicker
+            Layout.preferredWidth: 230
+            Layout.maximumWidth: 230
             Kirigami.FormData.label: "GPU RPM text color:"
             fallbackColor: "#ff75da"
         }
@@ -160,6 +180,8 @@ KCM.SimpleKCM {
 
         QQC2.TextField {
             id: fanSpeedUnitField
+            Layout.preferredWidth: 90
+            Layout.maximumWidth: 90
             Kirigami.FormData.label: "Fan Speed Unit:"
             text: "RPM"
             placeholderText: "RPM"
@@ -173,6 +195,8 @@ KCM.SimpleKCM {
 
         QQC2.SpinBox {
             id: warningThresholdSpinBox
+            Layout.preferredWidth: 125
+            Layout.maximumWidth: 125
             Kirigami.FormData.label: "Warning Threshold (RPM):"
             from: 500
             to: 10000
@@ -190,6 +214,8 @@ KCM.SimpleKCM {
 
         QQC2.SpinBox {
             id: criticalThresholdSpinBox
+            Layout.preferredWidth: 125
+            Layout.maximumWidth: 125
             Kirigami.FormData.label: "Critical Threshold (RPM):"
             from: 1000
             to: 15000
@@ -213,6 +239,8 @@ KCM.SimpleKCM {
 
         QQC2.SpinBox {
             id: temperatureWarningSpinBox
+            Layout.preferredWidth: 105
+            Layout.maximumWidth: 105
             Kirigami.FormData.label: "Warning Threshold (°C):"
             from: 40
             to: 100
@@ -230,6 +258,8 @@ KCM.SimpleKCM {
 
         QQC2.SpinBox {
             id: temperatureCriticalSpinBox
+            Layout.preferredWidth: 105
+            Layout.maximumWidth: 105
             Kirigami.FormData.label: "Critical Threshold (°C):"
             from: 50
             to: 120
