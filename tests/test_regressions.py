@@ -234,12 +234,14 @@ class GraphRegressionTests(unittest.TestCase):
         self.assertIn('id: fanPlotRepeater', MAIN)
         self.assertIn('model: root.getSelectedFanRoles()', MAIN)
         self.assertIn('modelData === "CPU" ? colorAccentCyan : colorAccentPink', MAIN)
-        self.assertIn('text: "Fan Speed Graph"', MAIN)
+        self.assertNotIn('text: "Fan Speed Graph"', MAIN)
+        self.assertIn('return rpm < 0 ? "--- RPM" : rpm + " RPM"', MAIN)
 
     def test_panel_and_graph_readouts_obey_fan_selection(self):
         self.assertIn('return values.join(" / ")', MAIN)
-        self.assertIn('visible: fanDisplayMode !== 2', MAIN)
-        self.assertIn('visible: fanDisplayMode !== 1', MAIN)
+        self.assertIn('if (fanDisplayMode === 1) return ["CPU"]', MAIN)
+        self.assertIn('if (fanDisplayMode === 2) return ["GPU"]', MAIN)
+        self.assertIn('model: root.getSelectedFanRoles()', MAIN)
         self.assertIn('Layout.preferredWidth: fanDisplayMode === 0 ? 145 : 95', MAIN)
 
     def test_history_uses_one_minute_buckets(self):

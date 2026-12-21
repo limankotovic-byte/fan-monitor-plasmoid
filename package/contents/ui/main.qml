@@ -648,41 +648,6 @@ PlasmoidItem {
                     anchors.margins: 16
                     spacing: 8
 
-                    RowLayout {
-                        Layout.fillWidth: true
-                        Text {
-                            text: "Fan Speed Graph"
-                            font.pixelSize: 14
-                            font.bold: true
-                            color: colorAccentPurple
-                            Layout.fillWidth: true
-                        }
-                        RowLayout {
-                            spacing: 8
-                            Text {
-                                visible: fanDisplayMode !== 2
-                                text: "CPU " + (getFanRpmForRole("CPU") < 0
-                                               ? "---" : getFanRpmForRole("CPU")) + " RPM"
-                                color: colorAccentCyan
-                                font.pixelSize: 14
-                                font.bold: true
-                            }
-                            Text {
-                                visible: fanDisplayMode === 0
-                                text: "|"
-                                color: colorTextMuted
-                            }
-                            Text {
-                                visible: fanDisplayMode !== 1
-                                text: "GPU " + (getFanRpmForRole("GPU") < 0
-                                               ? "---" : getFanRpmForRole("GPU")) + " RPM"
-                                color: colorAccentPink
-                                font.pixelSize: 14
-                                font.bold: true
-                            }
-                        }
-                    }
-
                     // One independent chart per selected fan.
                     Item {
                         Layout.fillWidth: true
