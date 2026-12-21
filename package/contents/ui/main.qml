@@ -66,16 +66,16 @@ PlasmoidItem {
     ]
 
     // ==========================================
-    // THEME COLORS ("Utterly Sweet" style)
+    // THEME COLORS (original palettes plus Acer Nitro Red)
     // ==========================================
-    property color colorBgStart: "#2a1b3d"
-    property color colorBgEnd: "#1a0b2e"
-    property color colorAccentPink: "#ff75da"
-    property color colorAccentPurple: "#a05bff"
-    property color colorAccentCyan: "#00e8ff"
+    property color colorBgStart: themeIndex === 3 ? "#291416" : "#2a1b3d"
+    property color colorBgEnd: themeIndex === 3 ? "#140a0c" : "#1a0b2e"
+    property color colorAccentPink: themeIndex === 3 ? "#ff7043" : "#ff75da"
+    property color colorAccentPurple: themeIndex === 3 ? "#e51b23" : "#a05bff"
+    property color colorAccentCyan: themeIndex === 3 ? "#ff343b" : "#00e8ff"
     property color colorWarning: "#ffb84d"
-    property color colorCritical: "#ff4757"
-    property color colorTextMuted: "#a89fbb"
+    property color colorCritical: themeIndex === 3 ? "#ff2633" : "#ff4757"
+    property color colorTextMuted: themeIndex === 3 ? "#c5aeb0" : "#a89fbb"
 
     // ==========================================
     // HELPER FUNCTIONS
@@ -289,7 +289,7 @@ PlasmoidItem {
             }
             border.color: Qt.rgba(colorAccentPink.r, colorAccentPink.g, colorAccentPink.b, 0.3)
             border.width: 1
-            opacity: themeIndex === 0 ? 0.9 : 0.5
+            opacity: themeIndex === 0 || themeIndex === 3 ? 0.9 : 0.5
         }
 
         ColumnLayout {

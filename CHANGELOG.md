@@ -40,3 +40,4 @@
 - Stored CPU and GPU RPM independently in graph history and draw separate colored graph panels for selected fans.
 - Updated graph readout, tooltip, animation, and compact panel RPM display to follow Both / CPU / GPU selection.
 - Expanded the compact panel representation when both RPM values are selected.
+- Added an Acer Nitro red theme while preserving the three original themes.

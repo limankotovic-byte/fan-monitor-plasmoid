@@ -114,6 +114,11 @@ fan1: 2400 RPM
 
 
 class CompactUiRegressionTests(unittest.TestCase):
+    def test_acer_nitro_theme_is_additive(self):
+        self.assertIn('"Acer Nitro (Red)"', (ROOT / "package/contents/ui/ConfigGeneral.qml").read_text())
+        self.assertIn('themeIndex === 3 ? "#291416" : "#2a1b3d"', MAIN)
+        self.assertIn('themeIndex === 3 ? "#ff343b" : "#00e8ff"', MAIN)
+
     def test_compact_rpm_text_uses_same_gradient_palette_as_fan(self):
         compact = re.search(
             r"compactRepresentation: Item \{(.*?)// ==========================================\n    // FULL REPRESENTATION",

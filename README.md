@@ -1,6 +1,6 @@
 # Acer Nitro Fan Monitor Plasmoid
 
-A KDE Plasma 6 widget for monitoring CPU and GPU temperatures and fan RPM on Acer Nitro laptops. The widget keeps the original fan animation, three themes, compact panel display, configurable thresholds, and 2/5/8 hour RPM graph. It does not simulate sensor readings.
+A KDE Plasma 6 widget for monitoring CPU and GPU temperatures and fan RPM on Acer Nitro laptops. The widget keeps the original fan animation and three themes, and adds an Acer Nitro red theme. It also provides compact panel display, configurable thresholds, and 2/5/8 hour RPM graphs. It does not simulate sensor readings.
 
 The main target is Acer Nitro AN515-44. Other Acer models are not assumed to share its verified EC map.
 
