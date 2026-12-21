@@ -76,7 +76,7 @@ The JSON response reports the data source and any access errors. A working `.pla
 
 ## Preserved widget features
 
-Three visual themes, configurable thresholds and polling, optional animation, compact panel RPM display, and 2/5/8 hour RPM history remain available. History uses actual observed RPM readings only.
+Three visual themes, configurable thresholds and polling, optional animation, compact panel RPM display, and 2/5/8 hour RPM history remain available. The expanded widget shows separate CPU and GPU RPM cards, with a selector for both fans or either fan individually. History uses actual observed RPM readings only.
 
 ## License
 

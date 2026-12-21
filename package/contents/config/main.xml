@@ -17,6 +17,11 @@
             <label>Show Fan Speeds</label>
             <default>true</default>
         </entry>
+
+        <entry name="fanDisplayMode" type="int">
+            <label>Fans to Display</label>
+            <default>0</default>
+        </entry>
         
         <entry name="fanSpeedUnit" type="string">
             <label>Fan Speed Unit</label>

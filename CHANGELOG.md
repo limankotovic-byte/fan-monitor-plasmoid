@@ -22,3 +22,10 @@
 ### UI and history
 - Restored the compact RPM gradient and fixed graph history retention, clock updates, and range switching.
 - Fixed temperature parsing, sensor labels, update interval units, and boolean settings.
+
+## [2.0.0] - 2026-12-21 (follow-up)
+
+### Fan display and Plasma reload fix
+- Resolved the sensor manager path relative to the widget QML file.
+- Added separate CPU and GPU RPM cards with a both/CPU/GPU selector.
+- Increased the expanded widget layout height to fit both fan readings.

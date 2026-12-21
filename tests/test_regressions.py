@@ -201,6 +201,12 @@ class AcerEcBackendTests(unittest.TestCase):
         self.assertIn('Qt.resolvedUrl("../code/sensor_manager.py")', MAIN)
         self.assertNotIn("plasmoid.file(", MAIN)
 
+    def test_cpu_and_gpu_fans_have_separate_selectable_readouts(self):
+        self.assertIn('model: fanDisplayMode === 0 ? ["CPU", "GPU"]', MAIN)
+        self.assertIn('model: ["Both fans", "CPU fan", "GPU fan"]', MAIN)
+        self.assertIn('getFanRpmForRole(modelData)', MAIN)
+        self.assertIn('name="fanDisplayMode"', CONFIG)
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

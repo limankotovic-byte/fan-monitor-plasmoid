@@ -10,6 +10,7 @@ KCM.SimpleKCM {
     property int cfg_updateInterval: 2000
     property alias cfg_showTemperature: showTemperatureCheckBox.checked
     property alias cfg_showFanSpeed: showFanSpeedCheckBox.checked
+    property alias cfg_fanDisplayMode: fanDisplayCombo.currentIndex
     property alias cfg_fanSpeedUnit: fanSpeedUnitField.text
     property alias cfg_warningThreshold: warningThresholdSpinBox.value
     property alias cfg_criticalThreshold: criticalThresholdSpinBox.value
@@ -58,6 +59,13 @@ KCM.SimpleKCM {
             id: showFanSpeedCheckBox
             Kirigami.FormData.label: "Show Fan Speeds:"
             checked: true
+        }
+
+        QQC2.ComboBox {
+            id: fanDisplayCombo
+            Kirigami.FormData.label: "Fans to Display:"
+            model: ["Both fans", "CPU fan", "GPU fan"]
+            currentIndex: cfg_fanDisplayMode
         }
 
         QQC2.CheckBox {

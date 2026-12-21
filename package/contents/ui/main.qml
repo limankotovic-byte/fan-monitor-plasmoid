@@ -35,6 +35,8 @@ PlasmoidItem {
                                    ? plasmoid.configuration.showTemperature : true
     property bool showFanSpeed: plasmoid.configuration.showFanSpeed !== undefined
                                 ? plasmoid.configuration.showFanSpeed : true
+    property int fanDisplayMode: plasmoid.configuration.fanDisplayMode !== undefined
+                                 ? plasmoid.configuration.fanDisplayMode : 0
     property string fanSpeedUnit: plasmoid.configuration.fanSpeedUnit || "RPM"
     property int warningThreshold: plasmoid.configuration.warningThreshold || 3000
     property int criticalThreshold: plasmoid.configuration.criticalThreshold || 4000
@@ -101,6 +103,13 @@ PlasmoidItem {
             if (tempData[sensor] > max) max = tempData[sensor]
         }
         return max
+    }
+
+    function getFanRpmForRole(role) {
+        for (let fan in fanData) {
+            if (fan.toLowerCase().includes(role.toLowerCase())) return fanData[fan]
+        }
+        return -1
     }
 
     // ==========================================
@@ -244,9 +253,9 @@ PlasmoidItem {
     // ==========================================
     fullRepresentation: Item {
         Layout.minimumWidth: 500
-        Layout.minimumHeight: 400
+        Layout.minimumHeight: 450
         Layout.preferredWidth: 550
-        Layout.preferredHeight: 450
+        Layout.preferredHeight: 500
 
         // Backdrop gradient to match Utterly Sweet
         Rectangle {
@@ -402,11 +411,75 @@ PlasmoidItem {
                 }
             }
 
+            RowLayout {
+                Layout.fillWidth: true
+
+                Text {
+                    text: "Fans:"
+                    font.pixelSize: 13
+                    font.bold: true
+                    color: colorAccentPurple
+                }
+
+                PlasmaComponents3.ComboBox {
+                    id: fanDisplayCombo
+                    Layout.preferredWidth: 140
+                    model: ["Both fans", "CPU fan", "GPU fan"]
+                    currentIndex: fanDisplayMode
+                    onCurrentIndexChanged: {
+                        fanDisplayMode = currentIndex
+                        plasmoid.configuration.fanDisplayMode = currentIndex
+                    }
+                }
+
+                Item { Layout.fillWidth: true }
+            }
+
+            RowLayout {
+                Layout.fillWidth: true
+                spacing: 10
+
+                Repeater {
+                    model: fanDisplayMode === 0 ? ["CPU", "GPU"]
+                                                 : (fanDisplayMode === 1 ? ["CPU"] : ["GPU"])
+
+                    Rectangle {
+                        required property string modelData
+                        Layout.fillWidth: true
+                        Layout.preferredHeight: 44
+                        radius: 8
+                        color: Qt.rgba(colorAccentPurple.r, colorAccentPurple.g, colorAccentPurple.b, 0.12)
+                        border.color: Qt.rgba(colorAccentPurple.r, colorAccentPurple.g, colorAccentPurple.b, 0.35)
+
+                        RowLayout {
+                            anchors.fill: parent
+                            anchors.leftMargin: 12
+                            anchors.rightMargin: 12
+                            Text {
+                                text: modelData + " fan"
+                                color: colorTextMuted
+                                font.pixelSize: 13
+                                Layout.fillWidth: true
+                            }
+                            Text {
+                                text: {
+                                    let rpm = getFanRpmForRole(modelData)
+                                    return rpm < 0 ? "--- RPM" : rpm + " RPM"
+                                }
+                                color: colorAccentCyan
+                                font.pixelSize: 15
+                                font.bold: true
+                            }
+                        }
+                    }
+                }
+            }
+
             // MAIN CHART AREA
             Rectangle {
                 Layout.fillWidth: true
                 Layout.fillHeight: true
-                Layout.minimumHeight: 250
+                Layout.minimumHeight: 200
                 color: themeIndex === 1 ? "transparent" : Qt.rgba(0, 0, 0, 0.2)
                 border.color: Qt.rgba(colorAccentPurple.r, colorAccentPurple.g, colorAccentPurple.b, 0.4)
                 border.width: themeIndex === 1 ? 0 : 1
