@@ -112,7 +112,9 @@ If the original widget is still installed, its different plugin ID is `com.liman
 
 ## Select and read fans
 
-Open the widget to see separate **CPU fan** and **GPU fan** cards. Use the **Fans** selector to show both fans, CPU only, or GPU only. Each selected fan has its own moving icon and independent graph. The icon rotates through three slow RPM ranges so CPU and GPU activity is easy to distinguish. In widget settings, choose the compact panel separator (a space by default; use **Hide separator** to remove it), set each fan icon to the left or right of its own RPM, and use the color picker to choose independent icon and RPM text colors for each fan. Select **Theme** to return an individual color to the active theme. Each graph history bucket keeps that fan's peak RPM during the minute.
+Open the widget to see separate **CPU fan** and **GPU fan** cards. Use the **Fans** selector to show both fans, CPU only, or GPU only. Each selected fan has its own moving icon and independent graph. The icon rotates through three slow RPM ranges so CPU and GPU activity is easy to distinguish. Each graph history bucket keeps that fan's peak RPM during the minute.
+
+The **Appearance** section is first in widget settings. New instances use the **Acer Nitro (Red)** theme, show a space between compact RPM values, and place the GPU icon to the right of its RPM. The compact separator can be changed or disabled with **Hide separator**. CPU and GPU icon placement is configurable independently. Use the four color pickers to choose independent icon and RPM text colors; select **Theme** to restore the current theme color for any one of them. Settings fields have compact width limits to keep the form manageable. Existing saved preferences are kept when upgrading.
 
 ## Troubleshooting
 
@@ -141,7 +143,7 @@ python3 -m unittest discover -s tests -p 'test_*.py' -v
 python3 -m json.tool package/metadata.json >/dev/null
 ```
 
-The tests cover EC byte order, malformed readings, service output freshness, permission failures, service-path consistency, selectable CPU/GPU cards, and existing graph/UI regressions. Installation and upgrade can be checked without changing the user’s Plasma setup by setting `XDG_DATA_HOME` to a temporary directory.
+The tests cover EC byte order, malformed readings, service output freshness, permission failures, service-path consistency, selectable CPU/GPU cards, theme and separator defaults, color-picker wiring, compact settings widths, and graph/UI regressions. Installation and upgrade can be checked without changing the user’s Plasma setup by setting `XDG_DATA_HOME` to a temporary directory.
 
 To inspect sensor-manager output as the desktop user:
 

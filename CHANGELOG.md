@@ -1,5 +1,13 @@
 # Changelog
 
+## [Unreleased]
+
+### Settings and defaults
+- Documented the current Appearance-first settings layout and defaults: Acer Nitro (Red), a space separator, and the GPU icon on the right of its RPM.
+- Documented individual color pickers, theme-color reset, the explicit separator toggle, and preserved saved preferences on upgrade.
+- Constrained settings control widths and fixed duplicate text in color picker buttons.
+- Made the separator space work when older saved configurations contain an empty string; added the Hide separator setting.
+
 ## [2.0.0] - 2026-12-21 (compact separator and color controls)
 
 - Made a visible space the compact separator default, including for previously blank configs; added an explicit Hide separator toggle.
