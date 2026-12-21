@@ -741,7 +741,8 @@ PlasmoidItem {
         if (isUpdating) return
         isUpdating = true
         try {
-            let script = plasmoid.file("", "contents/code/sensor_manager.py")
+            let scriptUrl = Qt.resolvedUrl("../code/sensor_manager.py")
+            let script = decodeURIComponent(String(scriptUrl).replace(/^file:\/\//, ""))
             if (!script) throw new Error("Sensor manager script is missing")
             let quotedScript = "'" + script.replace(/'/g, "'\\''") + "'"
             executableDataSource.connectSource("PYTHONDONTWRITEBYTECODE=1 python3 " + quotedScript)

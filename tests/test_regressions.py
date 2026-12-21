@@ -197,6 +197,10 @@ class AcerEcBackendTests(unittest.TestCase):
         self.assertNotIn("useSimulatedData", MAIN)
         self.assertNotIn("simulationCounter", MAIN)
 
+    def test_sensor_helper_path_is_resolved_relative_to_the_widget(self):
+        self.assertIn('Qt.resolvedUrl("../code/sensor_manager.py")', MAIN)
+        self.assertNotIn("plasmoid.file(", MAIN)
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
