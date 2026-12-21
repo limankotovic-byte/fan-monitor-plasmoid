@@ -37,7 +37,7 @@ PlasmoidItem {
     property int fanDisplayMode: plasmoid.configuration.fanDisplayMode !== undefined
                                  ? plasmoid.configuration.fanDisplayMode : 0
     property string fanSeparator: plasmoid.configuration.fanSeparator !== undefined
-                                  ? plasmoid.configuration.fanSeparator : ""
+                                  ? plasmoid.configuration.fanSeparator : " "
     property int cpuFanIconSide: plasmoid.configuration.cpuFanIconSide || 0
     property int gpuFanIconSide: plasmoid.configuration.gpuFanIconSide !== undefined
                                  ? plasmoid.configuration.gpuFanIconSide : 1
@@ -112,7 +112,7 @@ PlasmoidItem {
 
     function getFanBaseIconColor(role) {
         let override = role === "CPU" ? cpuFanIconColor : gpuFanIconColor
-        if (/^#[0-9a-fA-F]{6}$/.test(override)) return override
+        if (/^#(?:[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$/.test(override)) return override
         return role === "CPU" ? colorAccentCyan : colorAccentPink
     }
 
@@ -128,7 +128,7 @@ PlasmoidItem {
         let thresholdColor = getFanThresholdColor(getFanRpmForRole(role))
         if (thresholdColor) return thresholdColor
         let override = role === "CPU" ? cpuFanTextColor : gpuFanTextColor
-        if (/^#[0-9a-fA-F]{6}$/.test(override)) return override
+        if (/^#(?:[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$/.test(override)) return override
         return role === "CPU" ? colorAccentCyan : colorAccentPink
     }
 

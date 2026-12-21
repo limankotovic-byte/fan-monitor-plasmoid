@@ -14,10 +14,10 @@ KCM.SimpleKCM {
     property alias cfg_fanSeparator: fanSeparatorField.text
     property alias cfg_cpuFanIconSide: cpuFanIconSideCombo.currentIndex
     property alias cfg_gpuFanIconSide: gpuFanIconSideCombo.currentIndex
-    property alias cfg_cpuFanIconColor: cpuFanIconColorField.text
-    property alias cfg_gpuFanIconColor: gpuFanIconColorField.text
-    property alias cfg_cpuFanTextColor: cpuFanTextColorField.text
-    property alias cfg_gpuFanTextColor: gpuFanTextColorField.text
+    property alias cfg_cpuFanIconColor: cpuFanIconColorPicker.selectedColor
+    property alias cfg_gpuFanIconColor: gpuFanIconColorPicker.selectedColor
+    property alias cfg_cpuFanTextColor: cpuFanTextColorPicker.selectedColor
+    property alias cfg_gpuFanTextColor: gpuFanTextColorPicker.selectedColor
     property alias cfg_fanSpeedUnit: fanSpeedUnitField.text
     property alias cfg_warningThreshold: warningThresholdSpinBox.value
     property alias cfg_criticalThreshold: criticalThresholdSpinBox.value
@@ -28,6 +28,25 @@ KCM.SimpleKCM {
 
     Kirigami.FormLayout {
         anchors.fill: parent
+
+        // Appearance
+        Kirigami.Separator {
+            Kirigami.FormData.label: "Appearance"
+            Kirigami.FormData.isSection: true
+        }
+
+        QQC2.ComboBox {
+            id: themeComboBox
+            Kirigami.FormData.label: "Widget Theme:"
+            model: ["Utterly Sweet (Solid)", "Clean Window (Transparent)", "Utterly Sweet (Translucent)", "Acer Nitro (Red)", "NVIDIA (Green)", "Dark (Graphite)", "Light (Silver)"]
+        }
+
+        QQC2.CheckBox {
+            id: enableAnimationCheckBox
+            Kirigami.FormData.label: "Fan Animation:"
+            text: "Enabled"
+            checked: false
+        }
 
         // General Settings
         Kirigami.Separator {
@@ -78,8 +97,8 @@ KCM.SimpleKCM {
         QQC2.TextField {
             id: fanSeparatorField
             Kirigami.FormData.label: "Separator between RPMs:"
-            text: ""
-            placeholderText: "Leave empty for no separator"
+            text: " "
+            placeholderText: "Space (default)"
             maximumLength: 8
         }
 
@@ -102,36 +121,32 @@ KCM.SimpleKCM {
             Kirigami.FormData.isSection: true
         }
 
-        QQC2.TextField {
-            id: cpuFanIconColorField
+        ColorPicker {
+            id: cpuFanIconColorPicker
             Kirigami.FormData.label: "CPU fan icon color:"
-            placeholderText: "#RRGGBB (blank uses theme)"
-            maximumLength: 7
+            fallbackColor: "#00e8ff"
         }
 
-        QQC2.TextField {
-            id: cpuFanTextColorField
+        ColorPicker {
+            id: cpuFanTextColorPicker
             Kirigami.FormData.label: "CPU RPM text color:"
-            placeholderText: "#RRGGBB (blank uses theme)"
-            maximumLength: 7
+            fallbackColor: "#00e8ff"
         }
 
-        QQC2.TextField {
-            id: gpuFanIconColorField
+        ColorPicker {
+            id: gpuFanIconColorPicker
             Kirigami.FormData.label: "GPU fan icon color:"
-            placeholderText: "#RRGGBB (blank uses theme)"
-            maximumLength: 7
+            fallbackColor: "#ff75da"
         }
 
-        QQC2.TextField {
-            id: gpuFanTextColorField
+        ColorPicker {
+            id: gpuFanTextColorPicker
             Kirigami.FormData.label: "GPU RPM text color:"
-            placeholderText: "#RRGGBB (blank uses theme)"
-            maximumLength: 7
+            fallbackColor: "#ff75da"
         }
 
         QQC2.Label {
-            text: "Use a six-digit hex color such as #76B900. Leave blank to use the selected theme."
+            text: "Choose any color with the picker, or select Theme to use the current theme's color."
             wrapMode: Text.WordWrap
             Layout.fillWidth: true
             color: Kirigami.Theme.disabledTextColor
@@ -228,25 +243,6 @@ KCM.SimpleKCM {
             valueFromText: function(text, locale) {
                 return parseInt(text)
             }
-        }
-
-        // Appearance
-        Kirigami.Separator {
-            Kirigami.FormData.label: "Appearance"
-            Kirigami.FormData.isSection: true
-        }
-
-        QQC2.ComboBox {
-            id: themeComboBox
-            Kirigami.FormData.label: "Widget Theme:"
-            model: ["Utterly Sweet (Solid)", "Clean Window (Transparent)", "Utterly Sweet (Translucent)", "Acer Nitro (Red)", "NVIDIA (Green)", "Dark (Graphite)", "Light (Silver)"]
-        }
-
-        QQC2.CheckBox {
-            id: enableAnimationCheckBox
-            Kirigami.FormData.label: "Fan Animation:"
-            text: "Enabled"
-            checked: false
         }
 
         QQC2.Label {

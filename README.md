@@ -112,7 +112,7 @@ If the original widget is still installed, its different plugin ID is `com.liman
 
 ## Select and read fans
 
-Open the widget to see separate **CPU fan** and **GPU fan** cards. Use the **Fans** selector to show both fans, CPU only, or GPU only. Each selected fan has its own moving icon and independent graph. The icon rotates through three slow RPM ranges so CPU and GPU activity is easy to distinguish. In widget settings, choose the compact panel separator (leave it blank to remove it), set each fan icon to the left or right of its own RPM, and enter independent hex colors for each fan icon and RPM text. Blank color fields use the active theme's colors. Each graph history bucket keeps that fan's peak RPM during the minute.
+Open the widget to see separate **CPU fan** and **GPU fan** cards. Use the **Fans** selector to show both fans, CPU only, or GPU only. Each selected fan has its own moving icon and independent graph. The icon rotates through three slow RPM ranges so CPU and GPU activity is easy to distinguish. In widget settings, choose the compact panel separator (a space by default), set each fan icon to the left or right of its own RPM, and use the color picker to choose independent icon and RPM text colors for each fan. Select **Theme** to return an individual color to the active theme. Each graph history bucket keeps that fan's peak RPM during the minute.
 
 ## Troubleshooting
 

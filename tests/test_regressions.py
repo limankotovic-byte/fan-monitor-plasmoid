@@ -214,6 +214,10 @@ class CompactUiRegressionTests(unittest.TestCase):
         self.assertIn("if (rpm >= criticalThreshold) return colorCritical", MAIN)
         self.assertIn("if (rpm >= warningThreshold) return colorWarning", MAIN)
         self.assertIn('return role === "CPU" ? colorAccentCyan : colorAccentPink', MAIN)
+        picker = (ROOT / "package/contents/ui/ColorPicker.qml").read_text(encoding="utf-8")
+        self.assertIn("import QtQuick.Dialogs", picker)
+        self.assertIn("ColorDialog", picker)
+        self.assertIn('onClicked: root.selectedColor = ""', picker)
 
     def test_compact_fan_groups_obey_separator_and_per_fan_icon_side(self):
         compact = re.search(
@@ -283,11 +287,15 @@ class PackageSanityTests(unittest.TestCase):
         entries = {entry.attrib["name"]: entry.findtext("{*}default")
                    for entry in ET.parse(ROOT / "package/contents/config/main.xml").findall(".//{*}entry")}
         self.assertEqual(entries["themeIndex"], "3")
-        self.assertEqual(entries["fanSeparator"], "")
+        self.assertEqual(entries["fanSeparator"], " ")
         self.assertEqual(entries["gpuFanIconSide"], "1")
         self.assertIn('plasmoid.configuration.themeIndex : 3', MAIN)
-        self.assertIn('plasmoid.configuration.fanSeparator : ""', MAIN)
+        self.assertIn('plasmoid.configuration.fanSeparator : " "', MAIN)
         self.assertIn('plasmoid.configuration.gpuFanIconSide : 1', MAIN)
+
+    def test_appearance_section_is_first(self):
+        config_ui = (ROOT / "package/contents/ui/ConfigGeneral.qml").read_text(encoding="utf-8")
+        self.assertLess(config_ui.index('label: "Appearance"'), config_ui.index('label: "General Settings"'))
 
     def test_metadata_version(self):
         self.assertEqual(META["KPlugin"]["Version"], "2.0.0")
