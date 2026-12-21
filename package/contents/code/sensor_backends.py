@@ -53,7 +53,17 @@ def read_hwmon(root="/sys/class/hwmon"):
             try:
                 value = int(read_text(path))
                 if 0 <= value <= 100000:
-                    fans[f"{chip} / {os.path.basename(path)[:-6]}"] = value
+                    channel = os.path.basename(path)[:-6]
+                    # The verified acer_nitro_ec hwmon driver maps channel 1
+                    # to the EC CPU registers (0x13/0x14) and channel 2 to the
+                    # GPU registers (0x15/0x16). Keep generic chips unlabeled.
+                    if chip == "acer_nitro_ec" and channel == "fan1":
+                        label = "CPU fan (Acer EC hwmon)"
+                    elif chip == "acer_nitro_ec" and channel == "fan2":
+                        label = "GPU fan (Acer EC hwmon)"
+                    else:
+                        label = f"{chip} / {channel}"
+                    fans[label] = value
             except (OSError, ValueError):
                 continue
         for path in glob.glob(os.path.join(directory, "temp*_input")):

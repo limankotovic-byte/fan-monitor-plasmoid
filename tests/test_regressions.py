@@ -9,7 +9,7 @@ import tempfile
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "package/contents/code"))
 sys.path.insert(0, str(ROOT / "system"))
-from sensor_backends import SensorUnavailable, decode_fan_rpm, read_acer_ec
+from sensor_backends import SensorUnavailable, decode_fan_rpm, read_acer_ec, read_hwmon
 from sensor_manager import collect
 from sensor_manager import read_published_ec
 from acer_nitro_ec_publisher import decode as decode_published_ec
@@ -66,6 +66,19 @@ def parse_fixture(text):
 
 
 class SensorParserRegressionTests(unittest.TestCase):
+    def test_acer_hwmon_fan_channels_map_to_cpu_and_gpu(self):
+        with tempfile.TemporaryDirectory() as directory:
+            chip = Path(directory) / "hwmon0"
+            chip.mkdir()
+            (chip / "name").write_text("acer_nitro_ec\n", encoding="ascii")
+            (chip / "fan1_input").write_text("2068\n", encoding="ascii")
+            (chip / "fan2_input").write_text("2307\n", encoding="ascii")
+            fans, _ = read_hwmon(directory)
+        self.assertEqual(fans, {
+            "CPU fan (Acer EC hwmon)": 2068,
+            "GPU fan (Acer EC hwmon)": 2307,
+        })
+
     def test_lm_sensors_threshold_suffix_is_accepted(self):
         sample = """coretemp-isa-0000
 Adapter: ISA adapter
@@ -243,6 +256,21 @@ class AcerEcBackendTests(unittest.TestCase):
         self.assertEqual(result["fans"], {})
         self.assertEqual(result["temperatures"], {"k10temp / temp1": 56.0})
         self.assertIn("denied", result["errors"][0])
+
+    def test_verified_acer_hwmon_fans_suppress_debugfs_permission_error(self):
+        result = collect(
+            ec_service_reader=lambda: ({}, ""),
+            ec_reader=lambda: (_ for _ in ()).throw(
+                SensorUnavailable("Acer EC unavailable: Permission denied")),
+            hwmon_reader=lambda: ({
+                "CPU fan (Acer EC hwmon)": 2068,
+                "GPU fan (Acer EC hwmon)": 2307,
+            }, {}),
+            sensors_reader=lambda: ({}, {}),
+        )
+        self.assertEqual(result["fans"]["CPU fan (Acer EC hwmon)"], 2068)
+        self.assertEqual(result["fans"]["GPU fan (Acer EC hwmon)"], 2307)
+        self.assertEqual(result["errors"], [])
 
     def test_no_simulated_rpm_is_used(self):
         self.assertNotIn("useSimulatedData", MAIN)

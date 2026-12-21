@@ -12,6 +12,8 @@ The sensor manager combines these read-only sources:
 2. **Linux hwmon** — reads existing `fan*_input` and `temp*_input` files. It never reads or writes `pwm*` controls.
 3. **lm-sensors** — provides available temperatures and any standard fan RPM sensors.
 
+When hwmon reports the verified `acer_nitro_ec` chip, `fan1_input` is identified as the CPU fan and `fan2_input` as the GPU fan using that driver's AN515-44 source mapping. If these hwmon RPM readings are available, a denial from the separate debugfs interface is treated as an unused fallback, not shown as a sensor error.
+
 A fan card shows `--- RPM` when its fan source is unavailable. The status badge can still say `Connected` when temperatures are available; this means at least one sensor source returned data, not that both fan RPM sensors are connected.
 
 The plasmoid runs as the desktop user. If that user cannot read the EC debugfs node, an optional small root service can publish just the two verified RPM values. That service opens the EC file read-only, writes no EC registers, and publishes only RPM JSON in `/run`. It checks that `ec_sys` has `write_support=N` before running. It creates no sudoers rule and does not run Plasma as root. The service is optional; the widget remains usable for temperatures without it.

@@ -60,6 +60,13 @@ def collect(ec_service_reader=read_published_ec, ec_reader=read_acer_ec,
             # A driver-provided Acer EC hwmon source is accepted as real RPM data.
             fans.update(hw_fans)
             sources.append("Linux hwmon fan")
+            if any(name in hw_fans for name in (
+                    "CPU fan (Acer EC hwmon)", "GPU fan (Acer EC hwmon)")):
+                # Direct debugfs access is expected to be denied for the Plasma
+                # user. The verified Acer EC hwmon driver already supplied the
+                # real RPM channels, so that fallback denial is not an error.
+                errors = [error for error in errors
+                          if not error.startswith("Acer EC")]
         temperatures.update(hw_temps)
     except (OSError, ValueError) as exc:
         errors.append(f"Linux hwmon unavailable: {exc}")
