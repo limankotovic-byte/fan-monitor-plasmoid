@@ -124,6 +124,19 @@ class CompactUiRegressionTests(unittest.TestCase):
         self.assertIn('"NVIDIA (Green)"', config)
         self.assertIn('themeIndex === 4 ? "#76b900"', MAIN)
 
+    def test_theme_change_repaints_compact_panel_canvases(self):
+        self.assertIn("fanCanvasCompact.requestPaint()", MAIN)
+        self.assertIn("textCanvasCompact.requestPaint()", MAIN)
+
+    def test_main_dropdowns_use_widget_theme_colors(self):
+        self.assertGreaterEqual(MAIN.count("popup.background: Rectangle"), 2)
+        self.assertGreaterEqual(MAIN.count("border.color: root.colorAccentPurple"), 4)
+
+    def test_sensor_status_is_outside_graph_card(self):
+        status_pos = MAIN.index("text: lastError\n                      ? lastError")
+        chart_end = MAIN.index("PlasmaComponents3.Label {", MAIN.index("// MAIN CHART AREA"))
+        self.assertGreater(status_pos, chart_end)
+
     def test_compact_rpm_text_uses_same_gradient_palette_as_fan(self):
         compact = re.search(
             r"compactRepresentation: Item \{(.*?)// ==========================================\n    // FULL REPRESENTATION",

@@ -259,6 +259,14 @@ PlasmoidItem {
             onClicked: root.expanded = !root.expanded
             cursorShape: Qt.PointingHandCursor
         }
+
+        Connections {
+            target: root
+            function onThemeIndexChanged() {
+                fanCanvasCompact.requestPaint()
+                textCanvasCompact.requestPaint()
+            }
+        }
     }
 
     // ==========================================
@@ -395,10 +403,44 @@ PlasmoidItem {
                     font.bold: true
                 }
 
-                PlasmaComponents3.ComboBox {
+                QQC2.ComboBox {
                     id: timeRangeCombo
                     Layout.preferredWidth: 140
                     model: timeRangeOptions.map(option => option.text)
+                    background: Rectangle {
+                        radius: 5
+                        color: root.colorBgEnd
+                        border.color: root.colorAccentPurple
+                        border.width: 1
+                    }
+                    contentItem: Text {
+                        leftPadding: 8
+                        rightPadding: timeRangeCombo.indicator.width + 8
+                        text: timeRangeCombo.displayText
+                        color: root.colorTextMuted
+                        verticalAlignment: Text.AlignVCenter
+                        elide: Text.ElideRight
+                    }
+                    delegate: QQC2.ItemDelegate {
+                        width: timeRangeCombo.width
+                        text: modelData
+                        highlighted: timeRangeCombo.highlightedIndex === index
+                        contentItem: Text {
+                            text: parent.text
+                            color: root.colorTextMuted
+                            verticalAlignment: Text.AlignVCenter
+                            leftPadding: 8
+                        }
+                        background: Rectangle {
+                            color: parent.highlighted ? root.colorAccentPurple : root.colorBgEnd
+                            radius: 3
+                        }
+                    }
+                    popup.background: Rectangle {
+                        color: root.colorBgEnd
+                        border.color: root.colorAccentPurple
+                        radius: 5
+                    }
 
                     currentIndex: {
                         for (let i = 0; i < timeRangeOptions.length; i++) {
@@ -440,11 +482,45 @@ PlasmoidItem {
                     color: colorAccentPurple
                 }
 
-                PlasmaComponents3.ComboBox {
+                QQC2.ComboBox {
                     id: fanDisplayCombo
                     Layout.preferredWidth: 140
                     model: ["Both fans", "CPU fan", "GPU fan"]
                     currentIndex: fanDisplayMode
+                    background: Rectangle {
+                        radius: 5
+                        color: root.colorBgEnd
+                        border.color: root.colorAccentPurple
+                        border.width: 1
+                    }
+                    contentItem: Text {
+                        leftPadding: 8
+                        rightPadding: fanDisplayCombo.indicator.width + 8
+                        text: fanDisplayCombo.displayText
+                        color: root.colorTextMuted
+                        verticalAlignment: Text.AlignVCenter
+                        elide: Text.ElideRight
+                    }
+                    delegate: QQC2.ItemDelegate {
+                        width: fanDisplayCombo.width
+                        text: modelData
+                        highlighted: fanDisplayCombo.highlightedIndex === index
+                        contentItem: Text {
+                            text: parent.text
+                            color: root.colorTextMuted
+                            verticalAlignment: Text.AlignVCenter
+                            leftPadding: 8
+                        }
+                        background: Rectangle {
+                            color: parent.highlighted ? root.colorAccentPurple : root.colorBgEnd
+                            radius: 3
+                        }
+                    }
+                    popup.background: Rectangle {
+                        color: root.colorBgEnd
+                        border.color: root.colorAccentPurple
+                        radius: 5
+                    }
                     onCurrentIndexChanged: {
                         fanDisplayMode = currentIndex
                         plasmoid.configuration.fanDisplayMode = currentIndex
@@ -724,16 +800,26 @@ PlasmoidItem {
                             }
                         }
                     }
-                    PlasmaComponents3.Label {
-                        text: lastError
-                              ? lastError + (sensorSources ? " · Available: " + sensorSources : "")
-                              : (sensorSources ? "Reading from " + sensorSources : "")
-                        color: lastError ? colorCritical : colorTextMuted
-                        visible: lastError !== "" || sensorSources !== ""
-                        Layout.fillWidth: true
-                        wrapMode: Text.WordWrap
-                    }
                 }
+            }
+
+            PlasmaComponents3.Label {
+                text: lastError
+                      ? lastError + (sensorSources ? " · Available: " + sensorSources : "")
+                      : (sensorSources ? "Reading from " + sensorSources : "")
+                color: lastError ? colorCritical : colorTextMuted
+                visible: lastError !== "" || sensorSources !== ""
+                Layout.fillWidth: true
+                Layout.preferredHeight: implicitHeight
+                wrapMode: Text.WordWrap
+            }
+        }
+
+        Connections {
+            target: root
+            function onThemeIndexChanged() {
+                fanCanvasFull.requestPaint()
+                fullView.requestGraphPaint()
             }
         }
 
