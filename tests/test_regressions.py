@@ -146,7 +146,7 @@ class CompactUiRegressionTests(unittest.TestCase):
 
     def test_theme_change_repaints_compact_panel_canvases(self):
         self.assertIn("compactFanCanvas.requestPaint()", MAIN)
-        self.assertIn("textCanvasCompact.requestPaint()", MAIN)
+        self.assertIn("compactView.repaintFanIcons()", MAIN)
 
     def test_main_dropdowns_use_widget_theme_colors(self):
         self.assertGreaterEqual(MAIN.count("popup.background: Rectangle"), 2)
@@ -199,7 +199,7 @@ class CompactUiRegressionTests(unittest.TestCase):
         self.assertEqual(MAIN.count("property real currentRpm: root.getFanRpmForRole(modelData)"), 2)
         self.assertEqual(MAIN.count("getIconRotationStep(parent.currentRpm)"), 2)
 
-    def test_compact_rpm_text_uses_same_gradient_palette_as_fan(self):
+    def test_compact_fan_groups_obey_separator_and_per_fan_icon_side(self):
         compact = re.search(
             r"compactRepresentation: Item \{(.*?)// ==========================================\n    // FULL REPRESENTATION",
             MAIN,
@@ -207,14 +207,12 @@ class CompactUiRegressionTests(unittest.TestCase):
         )
         self.assertIsNotNone(compact)
         block = compact.group(1)
-        self.assertIn("id: textCanvasCompact", block)
-        text_canvas = block.split("id: textCanvasCompact", 1)[1]
-        self.assertIn("var gradient = ctx.createLinearGradient(0, 0, width, 0)", text_canvas)
-        self.assertIn("gradient.addColorStop(0, colorAccentCyan.toString())", block)
-        self.assertIn("gradient.addColorStop(0.5, colorAccentPurple.toString())", block)
-        self.assertIn("gradient.addColorStop(1, colorAccentPink.toString())", block)
-        self.assertIn("ctx.fillText(parent.rpmText, 0, height / 2)", block)
-        self.assertIn("property string rpmText: {\n                    return getCompactFanText()", block)
+        self.assertIn('text: root.fanSeparator', block)
+        self.assertIn('root.isFanIconOnLeft(modelData) ? Qt.LeftToRight : Qt.RightToLeft', block)
+        self.assertIn('root.getFanRpmForRole(modelData)', block)
+        self.assertIn('property alias cfg_fanSeparator: fanSeparatorField.text', (ROOT / "package/contents/ui/ConfigGeneral.qml").read_text())
+        self.assertIn('name="cpuFanIconSide" type="int"', CONFIG)
+        self.assertIn('name="gpuFanIconSide" type="int"', CONFIG)
 
 
 class GraphRegressionTests(unittest.TestCase):
@@ -251,11 +249,10 @@ class GraphRegressionTests(unittest.TestCase):
         self.assertIn('return rpm < 0 ? "--- RPM" : rpm + " RPM"', MAIN)
 
     def test_panel_and_graph_readouts_obey_fan_selection(self):
-        self.assertIn('return values.join(" / ")', MAIN)
         self.assertIn('if (fanDisplayMode === 1) return ["CPU"]', MAIN)
         self.assertIn('if (fanDisplayMode === 2) return ["GPU"]', MAIN)
         self.assertIn('model: root.getSelectedFanRoles()', MAIN)
-        self.assertIn('Layout.preferredWidth: fanDisplayMode === 0 ? 165 : 95', MAIN)
+        self.assertIn('Math.max(fanDisplayMode === 0 ? 165 : 95, compactFanRow.implicitWidth + 8)', MAIN)
 
     def test_history_uses_one_minute_buckets(self):
         self.assertIn("readonly property int kHistoryBucketMs: 60000", MAIN)

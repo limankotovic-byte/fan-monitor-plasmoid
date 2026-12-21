@@ -22,6 +22,21 @@
             <label>Fans to Display</label>
             <default>0</default>
         </entry>
+
+        <entry name="fanSeparator" type="string">
+            <label>Compact Fan Separator</label>
+            <default> / </default>
+        </entry>
+
+        <entry name="cpuFanIconSide" type="int">
+            <label>CPU Fan Icon Side</label>
+            <default>0</default>
+        </entry>
+
+        <entry name="gpuFanIconSide" type="int">
+            <label>GPU Fan Icon Side</label>
+            <default>0</default>
+        </entry>
         
         <entry name="fanSpeedUnit" type="string">
             <label>Fan Speed Unit</label>

@@ -47,3 +47,4 @@
 - Added graphite dark and silver light themes with matching controls, panel logo, and graph colors.
 - Updated the optional fan animation to run smoothly at about 30 FPS with rotation proportional to measured RPM.
 - Added separate CPU and GPU fan icons in the compact and expanded views; each selected fan animates from its own RPM.
+- Added a configurable compact RPM separator and independent left/right placement for each fan icon.

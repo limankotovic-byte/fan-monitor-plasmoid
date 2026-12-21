@@ -11,6 +11,9 @@ KCM.SimpleKCM {
     property alias cfg_showTemperature: showTemperatureCheckBox.checked
     property alias cfg_showFanSpeed: showFanSpeedCheckBox.checked
     property alias cfg_fanDisplayMode: fanDisplayCombo.currentIndex
+    property alias cfg_fanSeparator: fanSeparatorField.text
+    property alias cfg_cpuFanIconSide: cpuFanIconSideCombo.currentIndex
+    property alias cfg_gpuFanIconSide: gpuFanIconSideCombo.currentIndex
     property alias cfg_fanSpeedUnit: fanSpeedUnitField.text
     property alias cfg_warningThreshold: warningThresholdSpinBox.value
     property alias cfg_criticalThreshold: criticalThresholdSpinBox.value
@@ -66,6 +69,28 @@ KCM.SimpleKCM {
             Kirigami.FormData.label: "Fans to Display:"
             model: ["Both fans", "CPU fan", "GPU fan"]
             currentIndex: cfg_fanDisplayMode
+        }
+
+        QQC2.TextField {
+            id: fanSeparatorField
+            Kirigami.FormData.label: "Separator between RPMs:"
+            text: " / "
+            placeholderText: "Leave empty for no separator"
+            maximumLength: 8
+        }
+
+        QQC2.ComboBox {
+            id: cpuFanIconSideCombo
+            Kirigami.FormData.label: "CPU fan icon:"
+            model: ["Left of RPM", "Right of RPM"]
+            currentIndex: cfg_cpuFanIconSide
+        }
+
+        QQC2.ComboBox {
+            id: gpuFanIconSideCombo
+            Kirigami.FormData.label: "GPU fan icon:"
+            model: ["Left of RPM", "Right of RPM"]
+            currentIndex: cfg_gpuFanIconSide
         }
 
         QQC2.CheckBox {

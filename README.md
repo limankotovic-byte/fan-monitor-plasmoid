@@ -108,7 +108,7 @@ If the original widget is still installed, its different plugin ID is `com.liman
 
 ## Select and read fans
 
-Open the widget to see separate **CPU fan** and **GPU fan** cards. Use the **Fans** selector to show both fans, CPU only, or GPU only. The widget draws an independent graph for each selected fan (cyan CPU plot, pink GPU plot). History retains CPU and GPU samples independently, so changing the selection does not replace one fan's history with the other. The panel shows one value for a single-fan selection and both values separated by `/` when both fans are selected. Each graph history bucket keeps that fan's peak RPM during the minute.
+Open the widget to see separate **CPU fan** and **GPU fan** cards. Use the **Fans** selector to show both fans, CPU only, or GPU only. The widget draws an independent graph for each selected fan (cyan CPU plot, pink GPU plot). History retains CPU and GPU samples independently, so changing the selection does not replace one fan's history with the other. In widget settings, choose the compact panel separator (leave it blank to remove it) and set each fan icon to the left or right of its own RPM. Each graph history bucket keeps that fan's peak RPM during the minute.
 
 ## Troubleshooting
 
