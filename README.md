@@ -54,7 +54,7 @@ kpackagetool6 -t Plasma/Applet -i package
 Or install the included archive:
 
 ```sh
-kpackagetool6 -t Plasma/Applet -i acer-nitro-fan-monitor-2.1.1.plasmoid
+kpackagetool6 -t Plasma/Applet -i acer-nitro-fan-monitor-2.1.2.plasmoid
 ```
 
 The provider-selection installer can install/upgrade the widget and set up one sensor provider in one step. Run it as your desktop user, without `sudo`:
@@ -75,7 +75,7 @@ Changing providers removes the other provider before installing the selected one
 Add **Acer Nitro Fan Monitor Plasmoid** from Plasma’s widget browser. When replacing an existing version, upgrade it with:
 
 ```sh
-kpackagetool6 -t Plasma/Applet -u acer-nitro-fan-monitor-2.1.1.plasmoid
+kpackagetool6 -t Plasma/Applet -u acer-nitro-fan-monitor-2.1.2.plasmoid
 ```
 
 Plasma can keep an already loaded QML instance after an upgrade. Restart the shell or remove and add the widget again to load the updated files. From a terminal, `plasmashell --replace` restarts the shell; the panel may briefly disappear while it reloads.
@@ -139,10 +139,26 @@ The **Appearance** section is first in widget settings. New instances use the **
 | `Connected`, but one or both cards show `--- RPM` | A temperature source is working, but fan RPM is not. Check `systemctl is-active acer-nitro-ec-reader.service` and inspect the JSON file above. |
 | `write_support` check fails | The installer deliberately refuses to continue unless the kernel reports `N`. Do not change it to `Y`; investigate the kernel/module configuration instead. |
 | `EC interface is missing or unreadable by root` | Check that `ec_sys` is loaded and that `/sys/kernel/debug/ec/ec0/io` exists. The installer will not create or guess an EC map. |
+| `ec_sys` is not loaded | The read-only installer tries `modprobe ec_sys write_support=0`. If it fails, check whether your kernel provides `ec_sys`; never change `write_support` to `Y`. |
+| EC path is missing although `ec_sys` loaded | Check `mount | grep ' on /sys/kernel/debug '`. If debugfs is not mounted, run `sudo mount -t debugfs debugfs /sys/kernel/debug`, then verify `/sys/kernel/debug/ec/ec0/io`. |
 | Service exits with `203/EXEC` or “No such file” | Rerun the current `sudo ./system/install-readonly-ec-reader.sh` from the checkout. It copies the helper and unit, reloads systemd, and restarts the service. |
 | Service is active but JSON has an error | Read `journalctl -u acer-nitro-ec-reader.service -n 30 --no-pager`. The service does not hide EC read or byte-validation failures. |
 | JSON is absent or stale | Confirm the service is active. The widget accepts service readings no older than 10 seconds. |
 | `kpackagetool6` prints `KPackageStructure ... does not match` for other IDs | Those warnings refer to other installed packages. Check for the final `Successfully installed` or `Successfully upgraded` line for this widget. |
+
+### Provider installer fallbacks
+
+`./install.sh --advanced-driver` removes the read-only service, then tries to build/load the AN515-44 DKMS module and start the control service. If any advanced setup step fails, the script removes any partial advanced installation and tries to restore the read-only EC service automatically. If that fallback works, RPM monitoring stays available, while temperature/mode/manual controls remain unavailable. If both providers fail, the plasmoid package is left unchanged and the output names both sets of checks. Choose `./install.sh --service` to request only the read-only provider.
+
+For advanced-driver failures:
+
+- **Missing driver source:** run from the complete project checkout or source archive; the `.plasmoid` does not contain kernel driver files.
+- **Missing DKMS or matching headers:** install DKMS and headers for the exact `uname -r`, then rerun the installer. It checks `/lib/modules/$(uname -r)/build` before copying/building the module.
+- **Unsupported or unreadable DMI model:** the driver refuses to load unless `/sys/class/dmi/id/product_name` identifies `AN515-44`. Do not bypass this guard or try the module on another model.
+- **Compiler/build failure:** inspect `/var/lib/dkms/acer-nitro-ec-control/1.0.0/build/make.log`. The installer uses LLVM for LLVM-built kernels and retries with GCC once when LLVM compilation fails and GCC is installed.
+- **Module load failure:** inspect `sudo dmesg | tail -n 80`. If `mokutil --sb-state` says Secure Boot is enabled, sign/enroll the local module through the distribution's module-signing process or use the read-only provider.
+- **Module already loaded:** close readers and run `sudo ./advanced/remove-hwmon-control-driver.sh`, then retry. The installer will not replace a live EC module.
+- **Control service fails:** inspect `sudo systemctl status acer-nitro-fan-control.service` and `sudo journalctl -u acer-nitro-fan-control.service -n 60 --no-pager`. The provider-selection script falls back to the read-only reader where possible.
 
 ## Build and test
 

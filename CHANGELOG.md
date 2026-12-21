@@ -1,5 +1,11 @@
 # Changelog
 
+## [2.1.2] - 2026-12-22
+
+- Added explicit installer fallback to the read-only EC service when advanced driver setup fails.
+- Added recovery checks for unsupported models, missing build tools/headers, LLVM/GCC build failures, Secure Boot rejection, and unavailable `ec_sys`/debugfs.
+- Expanded the README troubleshooting guide with the action to take for each installer failure.
+
 ## [2.1.1] - 2026-12-22
 
 - Documented that the advanced kernel driver source ships in the repository and is built/installed through DKMS by the provider installer.

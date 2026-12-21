@@ -311,7 +311,7 @@ class PackageSanityTests(unittest.TestCase):
         self.assertIn("Layout.maximumWidth: 230", config_ui)
 
     def test_metadata_version(self):
-        self.assertEqual(META["KPlugin"]["Version"], "2.1.1")
+        self.assertEqual(META["KPlugin"]["Version"], "2.1.2")
         self.assertEqual(META["KPlugin"]["Id"], "com.sexol123.acernitrofanmonitor")
 
     def test_config_xml_is_well_formed(self):
@@ -340,6 +340,18 @@ class AcerEcBackendTests(unittest.TestCase):
         installer = (ROOT / "install.sh").read_text(encoding="utf-8")
         self.assertIn("--service", installer)
         self.assertIn("--advanced-driver", installer)
+        self.assertIn("attempting the read-only EC service as a fallback", installer)
+        self.assertIn("Both providers failed", installer)
+
+    def test_installers_report_recovery_steps_for_common_failures(self):
+        advanced = (ROOT / "advanced/install-hwmon-control-driver.sh").read_text(encoding="utf-8")
+        readonly = (ROOT / "system/install-readonly-ec-reader.sh").read_text(encoding="utf-8")
+        self.assertIn("Unsupported laptop model", advanced)
+        self.assertIn("matching kernel headers", advanced)
+        self.assertIn("retrying once with GCC", advanced)
+        self.assertIn("Secure Boot is enabled", advanced)
+        self.assertIn("attempting the safe read-only load (write_support=0)", readonly)
+        self.assertIn("mount -t debugfs", readonly)
 
     def test_advanced_installer_uses_driver_source_bundled_in_project(self):
         installer = (ROOT / "advanced/install-hwmon-control-driver.sh").read_text()

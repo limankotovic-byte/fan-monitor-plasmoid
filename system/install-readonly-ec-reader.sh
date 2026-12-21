@@ -6,7 +6,7 @@ if [ "$(id -u)" -ne 0 ]; then
     exit 1
 fi
 
-for command_name in cat dirname id install systemctl; do
+for command_name in cat dirname id install systemctl modprobe; do
     if ! command -v "$command_name" >/dev/null 2>&1; then
         echo "Missing required command: $command_name" >&2
         exit 1
@@ -21,9 +21,16 @@ script_dir=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 parameter=/sys/module/ec_sys/parameters/write_support
 interface=/sys/kernel/debug/ec/ec0/io
 if [ ! -r "$parameter" ]; then
-    echo "ec_sys is not loaded or write_support cannot be read: $parameter" >&2
-    echo "Check that the running kernel provides ec_sys and debugfs." >&2
-    exit 1
+    echo "ec_sys is not loaded; attempting the safe read-only load (write_support=0)." >&2
+    if ! modprobe ec_sys write_support=0; then
+        echo "Could not load ec_sys. Check kernel support and run: sudo modprobe ec_sys write_support=0" >&2
+        exit 1
+    fi
+    if [ ! -r "$parameter" ]; then
+        echo "write_support is still unavailable at $parameter after loading ec_sys." >&2
+        echo "Check that the running kernel provides ec_sys; the reader will not enable EC writes." >&2
+        exit 1
+    fi
 fi
 write_support=$(cat "$parameter")
 if [ "$write_support" != N ]; then
@@ -33,6 +40,8 @@ if [ "$write_support" != N ]; then
 fi
 if [ ! -r "$interface" ]; then
     echo "EC interface is missing or unreadable by root: $interface" >&2
+    echo "Check debugfs: mount | grep ' on /sys/kernel/debug '. If needed: sudo mount -t debugfs debugfs /sys/kernel/debug" >&2
+    echo "Then verify that /sys/kernel/debug/ec/ec0/io exists. No registers will be written." >&2
     exit 1
 fi
 if ! /usr/bin/python3 - "$interface" <<'PY'

@@ -2,7 +2,7 @@
 set -eu
 
 script_dir=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
-archive=$script_dir/acer-nitro-fan-monitor-2.1.1.plasmoid
+archive=$script_dir/acer-nitro-fan-monitor-2.1.2.plasmoid
 provider=${1:-}
 
 if [ "$(id -u)" -eq 0 ]; then
@@ -49,11 +49,27 @@ fi
 case "$provider" in
     service)
         sudo "$script_dir/advanced/remove-hwmon-control-driver.sh"
-        sudo "$script_dir/system/install-readonly-ec-reader.sh"
+        if ! sudo "$script_dir/system/install-readonly-ec-reader.sh"; then
+            echo "Read-only provider setup failed. The widget package was not changed." >&2
+            echo "Check EC/debugfs access and write_support=N, then retry with --service." >&2
+            exit 1
+        fi
         ;;
     advanced-driver)
         sudo "$script_dir/system/remove-readonly-ec-reader.sh"
-        sudo "$script_dir/advanced/install-hwmon-control-driver.sh"
+        if ! sudo "$script_dir/advanced/install-hwmon-control-driver.sh"; then
+            echo "Advanced driver setup failed; attempting the read-only EC service as a fallback." >&2
+            sudo "$script_dir/advanced/remove-hwmon-control-driver.sh" || true
+            if sudo "$script_dir/system/install-readonly-ec-reader.sh"; then
+                provider=service
+                echo "Fallback succeeded. RPM monitoring is available; manual controls and EC temperatures are unavailable." >&2
+            else
+                echo "Both providers failed. The widget package was not changed." >&2
+                echo "Advanced driver: inspect the error above, matching kernel headers, DKMS, and journalctl/dmesg." >&2
+                echo "Read-only service: verify ec_sys, debugfs, and write_support=N." >&2
+                exit 1
+            fi
+        fi
         ;;
 esac
 
