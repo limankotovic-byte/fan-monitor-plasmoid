@@ -1,6 +1,11 @@
 # Changelog
 
-## [Unreleased]
+## [2.1.0] - 2026-12-22
+
+- Added an install-time choice between the read-only RPM reader and an advanced hwmon driver/control service.
+- Added AN515-44-only temperatures and Factory, Smart Autofan, Turbo, and bounded manual CPU/GPU fan control based on the referenced acer-nitro-control modes.
+- Kept privileged writes behind a root service with a restricted local socket, fixed mode names, and a 20–100% slider range.
+- Added provider switching and driver removal scripts with kernel-header, DKMS, running-kernel, and hwmon validation.
 
 ### Settings and defaults
 - Documented the current Appearance-first settings layout and defaults: Acer Nitro (Red), a space separator, and the GPU icon on the right of its RPM.

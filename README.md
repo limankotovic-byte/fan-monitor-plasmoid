@@ -1,6 +1,6 @@
 # Acer Nitro Fan Monitor Plasmoid
 
-A KDE Plasma 6 widget for monitoring CPU and GPU temperatures and fan RPM on Acer Nitro laptops. The widget keeps the original fan animation and three themes, and adds Acer Nitro red, NVIDIA green, graphite dark, and silver light themes. It also provides compact panel display, configurable thresholds, and 2/5/8 hour RPM graphs. When enabled, each selected fan icon spins independently in proportion to that fan's measured RPM. It does not simulate sensor readings.
+A KDE Plasma 6 widget for monitoring CPU/GPU temperatures and fan RPM on Acer Nitro laptops. It keeps the original animation and three themes, with Acer Nitro red, NVIDIA green, graphite dark, and silver light palettes, configurable fan colors, independent graph series, and 2/5/8 hour history. The optional advanced AN515-44 provider adds Factory, Smart Autofan, Turbo, and independent bounded manual CPU/GPU speeds. Sensor values are measured, never simulated.
 
 The main target is Acer Nitro AN515-44. Other Acer models are not assumed to share its verified EC map.
 
@@ -10,7 +10,7 @@ The Warning and Critical RPM values in the widget settings also control the visu
 
 ## Sensor sources and safety
 
-The sensor manager combines these read-only sources:
+The sensor manager combines these read-only reading sources:
 
 1. **Acer EC RPM** — CPU fan low/high bytes at `0x13`/`0x14`, GPU fan low/high bytes at `0x15`/`0x16`. RPM is `(high << 8) | low`. These offsets are the verified AN515-44 mapping used by this project.
 2. **Linux hwmon** — reads existing `fan*_input` and `temp*_input` files. It never reads or writes `pwm*` controls.
@@ -20,9 +20,9 @@ When hwmon reports the verified `acer_nitro_ec` chip, `fan1_input` is identified
 
 A fan card shows `--- RPM` when its fan source is unavailable. The status badge can still say `Connected` when temperatures are available; this means at least one sensor source returned data, not that both fan RPM sensors are connected.
 
-The plasmoid runs as the desktop user. If that user cannot read the EC debugfs node, an optional small root service can publish just the two verified RPM values. That service opens the EC file read-only, writes no EC registers, and publishes only RPM JSON in `/run`. It checks that `ec_sys` has `write_support=N` before running. It creates no sudoers rule and does not run Plasma as root. The service is optional; the widget remains usable for temperatures without it.
+The plasmoid itself runs as the desktop user. The standard provider is a small root service that publishes just the two verified RPM values. It opens the EC file read-only, writes no EC registers, and publishes only RPM JSON in `/run`. It checks that `ec_sys` has `write_support=N` before running. It creates no sudoers rule and does not run Plasma as root. The service provider is optional; the widget remains usable for temperatures without it.
 
-Never enable `write_support`, run Plasma as root, or change fan curves or BIOS settings for this widget.
+Never enable `write_support` or run Plasma as root. The advanced provider offers explicit fan modes and bounded manual speed controls through a separate system service described below.
 
 ## Requirements
 
@@ -31,6 +31,7 @@ Never enable `write_support`, run Plasma as root, or change fan curves or BIOS s
 | Widget | KDE Plasma 6, `kpackagetool6`, Python 3 |
 | Temperature fallback | `lm-sensors` and the `sensors` command (optional if hwmon already provides temperatures) |
 | EC reader service | systemd, `/usr/bin/python3`, loaded `ec_sys` module, debugfs EC node at `/sys/kernel/debug/ec/ec0/io` |
+| Advanced controls | systemd, DKMS, matching headers at `/lib/modules/$(uname -r)/build`, LLVM/Clang for LLVM-built kernels; Secure Boot may require local module signing |
 | Package build | Python 3 standard library only; no `zip` command required |
 
 The service installer verifies that the EC node can be read by root and returns exactly 256 bytes. It refuses to install unless `/sys/module/ec_sys/parameters/write_support` contains `N`.
@@ -53,18 +54,33 @@ kpackagetool6 -t Plasma/Applet -i package
 Or install the included archive:
 
 ```sh
-kpackagetool6 -t Plasma/Applet -i acer-nitro-fan-monitor-2.0.0.plasmoid
+kpackagetool6 -t Plasma/Applet -i acer-nitro-fan-monitor-2.1.0.plasmoid
 ```
+
+The provider-selection installer can install/upgrade the widget and set up one sensor provider in one step. Run it as your desktop user, without `sudo`:
+
+```sh
+./install.sh
+```
+
+Choose the read-only EC reader service or the advanced hwmon driver and control service. The script uses `sudo` only for installing/removing system components. You can also choose non-interactively:
+
+```sh
+./install.sh --service
+./install.sh --advanced-driver
+```
+
+Changing providers removes the other provider before installing the selected one, so the widget does not keep reading stale service data while the driver is selected.
 
 Add **Acer Nitro Fan Monitor Plasmoid** from Plasma’s widget browser. When replacing an existing version, upgrade it with:
 
 ```sh
-kpackagetool6 -t Plasma/Applet -u acer-nitro-fan-monitor-2.0.0.plasmoid
+kpackagetool6 -t Plasma/Applet -u acer-nitro-fan-monitor-2.1.0.plasmoid
 ```
 
 Plasma can keep an already loaded QML instance after an upgrade. Restart the shell or remove and add the widget again to load the updated files. From a terminal, `plasmashell --replace` restarts the shell; the panel may briefly disappear while it reloads.
 
-## Enable real Acer EC fan RPM
+## Provider 1: read-only EC reader service
 
 If the expanded widget shows `Acer EC unavailable: Permission denied`, install the optional reader from the repository root:
 
@@ -143,7 +159,7 @@ python3 -m unittest discover -s tests -p 'test_*.py' -v
 python3 -m json.tool package/metadata.json >/dev/null
 ```
 
-The tests cover EC byte order, malformed readings, service output freshness, permission failures, service-path consistency, selectable CPU/GPU cards, theme and separator defaults, color-picker wiring, compact settings widths, and graph/UI regressions. Installation and upgrade can be checked without changing the user’s Plasma setup by setting `XDG_DATA_HOME` to a temporary directory.
+The tests cover EC byte order, malformed readings, service output freshness, permission failures, service-path consistency, advanced mode and speed validation, Smart Autofan fallback on invalid temperature data, selectable CPU/GPU cards, theme and separator defaults, color-picker wiring, compact settings widths, and graph/UI regressions. Installation and upgrade can be checked without changing the user’s Plasma setup by setting `XDG_DATA_HOME` to a temporary directory.
 
 To inspect sensor-manager output as the desktop user:
 
@@ -151,9 +167,38 @@ To inspect sensor-manager output as the desktop user:
 python3 package/contents/code/sensor_manager.py
 ```
 
-## Driver investigation
+## Provider 2: advanced fan control and temperature
 
-The [OrnelasD-Rogers `acer-nitro-ec` driver](https://github.com/OrnelasD-Rogers/acer-nitro-ec) lists AN515-44 and exposes read-only `fan1_input` and `fan2_input`, but it also exposes writable `pwm1`, `pwm2`, and fan-mode controls. This project does not install or rely on it. The optional service uses the verified EC offsets directly and exposes no fan controls.
+The [Totsamuychel `acer-nitro-control`](https://github.com/Totsamuychel/acer-nitro-control) project documents Factory/Auto (`pwm*_enable=2`), Turbo (`0`), Manual (`1`) and 20–100% sliders. Its [driver source](https://github.com/Totsamuychel/acer-nitro-control/blob/main/driver/acer-nitro-ec.c) has an AN515-44 map for the RPM, mode, speed, and temperature registers. This branch implements only the requested temperature/mode/manual-fan UI and does not include that project's RAM, process, GPU-load, launcher, or desktop application features.
+
+The included kernel module is an AN515-44-only adaptation of the upstream hwmon interface. Its PWM and mode files are root-writable, but the widget never writes sysfs directly. A separate root-owned service accepts only fixed mode names (`factory`, `smart`, `turbo`, `manual`) and CPU/GPU speed percentages from 20–100. The client can write no register addresses or arbitrary values. The EC mapping used for these additional controls is from the cited upstream driver source; fan RPM offsets remain the already verified `0x13`–`0x16` mapping.
+
+**Factory (Quiet)** returns both fans to the firmware auto curve. **TURBO** selects the driver's full-speed mode. **Manual** enables independent CPU/GPU sliders, clamped to 20–100%. **Smart Autofan** follows the source project's 72°C warning and 82°C turbo thresholds: under 72°C it returns that fan to firmware auto, between 72°C and 82°C it uses a linear manual speed from 20% to 100%, and at/above 82°C it selects Turbo. If a temperature read fails, that fan returns to firmware auto. Smart mode is managed by the root service and stops when Factory/Turbo/Manual is selected.
+
+The temperature panel shows CPU, GPU and EC system channels where available. In the cited AN515-44 map the system channel and CPU channel both use `0xB0`; the system reading can therefore duplicate the CPU reading and is labelled **Motherboard (EC)** only to match the supplied UI reference. Temperature colors and mode accents follow the selected widget theme.
+
+Choose it with `./install.sh --advanced-driver`, or install/remove it directly:
+
+```sh
+sudo ./advanced/install-hwmon-control-driver.sh
+sudo ./advanced/remove-hwmon-control-driver.sh
+```
+
+The installer uses DKMS and builds for the currently running kernel. It needs matching kernel headers and the compiler toolchain used by that kernel. This PikaOS kernel (`7.3.9-pikaos`) is LLVM-built, so the included Makefile defaults to LLVM/Clang. DKMS attempts to rebuild the module for later kernel updates. Secure Boot can reject an unsigned module; if that happens, use your distribution's local module-signing setup or choose the reader-service provider. The installer adds the desktop user to the dedicated `acer-nitro-control` group. Log out and back in after first install so Plasma can access the restricted control socket. The source adaptation is attributed and pinned to upstream commit `df8a1397c90c595a8bb8096693a98fdd617aac4b`.
+
+Verify the advanced provider and its interface:
+
+```sh
+grep -l '^acer_nitro_ec$' /sys/class/hwmon/hwmon*/name
+for name in /sys/class/hwmon/hwmon*/name; do
+    [ "$(cat "$name")" = acer_nitro_ec ] || continue
+    hwmon=${name%/name}
+    cat "$hwmon/fan1_input" "$hwmon/fan2_input"
+    find "$hwmon" -maxdepth 1 -name 'pwm*' -print
+done
+```
+
+The final command should list `pwm1`, `pwm2`, and their `_enable` files. They are used only by the validating root control service. Remove the advanced provider with the command above to unload the module and remove the control service. The module is automatically loaded on boot through `modules-load.d`; DKMS is responsible for rebuilding it after supported kernel updates.
 
 ## License
 

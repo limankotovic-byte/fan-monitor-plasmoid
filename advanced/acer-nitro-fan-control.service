@@ -1,0 +1,22 @@
+[Unit]
+Description=Bounded Acer Nitro AN515-44 fan control service
+After=systemd-modules-load.service
+
+[Service]
+Type=simple
+User=root
+Group=acer-nitro-control
+RuntimeDirectory=acer-nitro-fan-monitor
+RuntimeDirectoryMode=0750
+UMask=0007
+ExecStart=/usr/bin/python3 -u /usr/libexec/acer-nitro-fan-monitor/fan_control_service.py
+Restart=on-failure
+RestartSec=2
+NoNewPrivileges=yes
+ProtectHome=yes
+ProtectSystem=full
+PrivateTmp=yes
+ReadWritePaths=/sys/class/hwmon /sys/devices/platform /run/acer-nitro-fan-monitor
+
+[Install]
+WantedBy=multi-user.target

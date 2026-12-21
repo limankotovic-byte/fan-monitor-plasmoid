@@ -298,7 +298,7 @@ KCM.SimpleKCM {
 
         QQC2.Label {
             Kirigami.FormData.label: "Version:"
-            text: "2.0.0"
+            text: "2.1.0"
         }
 
         QQC2.Label {

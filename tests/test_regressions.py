@@ -9,11 +9,13 @@ import tempfile
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "package/contents/code"))
 sys.path.insert(0, str(ROOT / "system"))
+sys.path.insert(0, str(ROOT / "advanced"))
 from sensor_backends import SensorUnavailable, decode_fan_rpm, read_acer_ec, read_hwmon
 from sensor_manager import collect
 from sensor_manager import read_published_ec
 from acer_nitro_ec_publisher import decode as decode_published_ec
 from acer_nitro_ec_publisher import check_write_protection, publish
+from fan_control_service import apply_smart, set_mode, set_speed
 MAIN = (ROOT / "package/contents/ui/main.qml").read_text(encoding="utf-8")
 CONFIG = (ROOT / "package/contents/config/main.xml").read_text(encoding="utf-8")
 META = json.loads((ROOT / "package/metadata.json").read_text(encoding="utf-8"))
@@ -309,7 +311,7 @@ class PackageSanityTests(unittest.TestCase):
         self.assertIn("Layout.maximumWidth: 230", config_ui)
 
     def test_metadata_version(self):
-        self.assertEqual(META["KPlugin"]["Version"], "2.0.0")
+        self.assertEqual(META["KPlugin"]["Version"], "2.1.0")
         self.assertEqual(META["KPlugin"]["Id"], "com.sexol123.acernitrofanmonitor")
 
     def test_config_xml_is_well_formed(self):
@@ -321,6 +323,73 @@ class PackageSanityTests(unittest.TestCase):
 
 
 class AcerEcBackendTests(unittest.TestCase):
+    def test_advanced_hwmon_driver_is_anchored_to_an515_44_register_map(self):
+        driver = (ROOT / "advanced/driver/acer-nitro-ec-control.c").read_text(encoding="utf-8")
+        self.assertIn('low_reg = channel == 0 ? 0x13 : 0x15', driver)
+        self.assertIn('high_reg = channel == 0 ? 0x14 : 0x16', driver)
+        self.assertIn('cpu_mode_reg = 0x22', driver)
+        self.assertIn('cpu_speed_reg = 0x37', driver)
+        self.assertIn('gpu_mode_reg = 0x21', driver)
+        self.assertIn('gpu_speed_reg = 0x3a', driver)
+        self.assertIn('strstr(model, "AN515-44")', driver)
+        self.assertIn('HWMON_CHANNEL_INFO(fan, HWMON_F_INPUT, HWMON_F_INPUT)', driver)
+        self.assertIn('HWMON_CHANNEL_INFO(pwm', driver)
+        self.assertIn('return ec_write(reg, raw)', driver)
+
+    def test_provider_installer_has_explicit_service_and_driver_choices(self):
+        installer = (ROOT / "install.sh").read_text(encoding="utf-8")
+        self.assertIn("--service", installer)
+        self.assertIn("--advanced-driver", installer)
+        driver_installer = (ROOT / "advanced/install-hwmon-control-driver.sh").read_text(encoding="utf-8")
+        self.assertIn('/lib/modules/$kernel/build', driver_installer)
+        self.assertIn('dkms build', driver_installer)
+        self.assertIn('pwm1', driver_installer)
+
+    def test_advanced_modes_and_speed_range_use_fake_hwmon(self):
+        with tempfile.TemporaryDirectory() as directory:
+            hwmon = Path(directory)
+            for name, value in {
+                "pwm1_enable": "2", "pwm2_enable": "2", "pwm1": "51", "pwm2": "51",
+                "temp1_input": "75000", "temp2_input": "82000", "temp3_input": "75000",
+            }.items():
+                (hwmon / name).write_text(value, encoding="ascii")
+            set_mode(hwmon, "manual")
+            self.assertEqual((hwmon / "pwm1_enable").read_text(), "1")
+            self.assertEqual((hwmon / "pwm2_enable").read_text(), "1")
+            set_speed(hwmon, "cpu", 65)
+            self.assertEqual(int((hwmon / "pwm1").read_text()), round(65 * 255 / 100))
+            apply_smart(hwmon)
+            self.assertEqual((hwmon / "pwm1_enable").read_text(), "1")
+            self.assertEqual((hwmon / "pwm2_enable").read_text(), "0")
+            self.assertGreaterEqual(int((hwmon / "pwm1").read_text()), round(20 * 255 / 100))
+            with self.assertRaises(ValueError):
+                set_speed(hwmon, "cpu", 19)
+            with self.assertRaises(ValueError):
+                set_speed(hwmon, "gpu", 60)
+
+    def test_smart_mode_returns_to_factory_when_temperature_is_invalid(self):
+        with tempfile.TemporaryDirectory() as directory:
+            hwmon = Path(directory)
+            for name, value in {
+                "pwm1_enable": "1", "pwm2_enable": "1",
+                "temp1_input": "255000", "temp2_input": "invalid",
+            }.items():
+                (hwmon / name).write_text(value, encoding="ascii")
+            apply_smart(hwmon)
+            self.assertEqual((hwmon / "pwm1_enable").read_text(), "2")
+            self.assertEqual((hwmon / "pwm2_enable").read_text(), "2")
+
+    def test_plasmoid_exposes_only_the_requested_advanced_controls(self):
+        self.assertIn('text: "Manual Fan Speed Control"', MAIN)
+        for label in ('"Factory (Quiet)"', '"Smart Autofan"', '"TURBO (100%)"'):
+            self.assertIn(label, MAIN)
+        self.assertIn('from: 20', MAIN)
+        self.assertIn('to: 100', MAIN)
+        self.assertIn('getTemperatureColor(', MAIN)
+        self.assertIn('root.getFanBaseIconColor("CPU")', MAIN)
+        self.assertIn('root.getFanBaseIconColor("GPU")', MAIN)
+        self.assertIn('Qt.resolvedUrl("../code/sensor_manager.py")', MAIN)
+
     def test_verified_low_then_high_byte_order(self):
         data = bytearray(256)
         data[0x13], data[0x14] = 0x2C, 0x0B
