@@ -17,6 +17,8 @@ from acer_nitro_ec_publisher import check_write_protection, publish
 MAIN = (ROOT / "package/contents/ui/main.qml").read_text(encoding="utf-8")
 CONFIG = (ROOT / "package/contents/config/main.xml").read_text(encoding="utf-8")
 META = json.loads((ROOT / "package/metadata.json").read_text(encoding="utf-8"))
+SERVICE = (ROOT / "system/acer-nitro-ec-reader.service").read_text(encoding="utf-8")
+SERVICE_INSTALLER = (ROOT / "system/install-readonly-ec-reader.sh").read_text(encoding="utf-8")
 
 FAN_RE = re.compile(r"^(.+?):\s*(\d+)\s*RPM\b", re.I)
 TEMP_RE = re.compile(r"^(.+?):\s*\+?(-?\d+(?:\.\d+)?)\s*°C\b", re.I)
@@ -244,6 +246,10 @@ class AcerEcBackendTests(unittest.TestCase):
         )
         self.assertEqual(result["fans"]["CPU fan (Acer EC)"], 2860)
         self.assertIn("Acer EC (read-only service)", result["sources"])
+
+    def test_service_exec_path_matches_installer_destination(self):
+        self.assertIn("/usr/libexec/acer-nitro-fan-monitor/ec-publisher.py", SERVICE)
+        self.assertIn("/usr/libexec/acer-nitro-fan-monitor/ec-publisher.py", SERVICE_INSTALLER)
 
     def test_cpu_and_gpu_fans_have_separate_selectable_readouts(self):
         self.assertIn('model: fanDisplayMode === 0 ? ["CPU", "GPU"]', MAIN)

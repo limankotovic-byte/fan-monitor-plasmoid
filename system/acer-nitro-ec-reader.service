@@ -6,7 +6,7 @@ ConditionPathExists=/sys/kernel/debug/ec/ec0/io
 
 [Service]
 Type=simple
-ExecStart=/usr/libexec/acer-nitro-fan-monitor/acer_nitro_ec_publisher.py
+ExecStart=/usr/libexec/acer-nitro-fan-monitor/ec-publisher.py
 Restart=on-failure
 RestartSec=3
 RuntimeDirectory=acer-nitro-fan-monitor
