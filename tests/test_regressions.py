@@ -4,11 +4,16 @@ import unittest
 from pathlib import Path
 import xml.etree.ElementTree as ET
 import sys
+import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "package/contents/code"))
+sys.path.insert(0, str(ROOT / "system"))
 from sensor_backends import SensorUnavailable, decode_fan_rpm, read_acer_ec
 from sensor_manager import collect
+from sensor_manager import read_published_ec
+from acer_nitro_ec_publisher import decode as decode_published_ec
+from acer_nitro_ec_publisher import check_write_protection, publish
 MAIN = (ROOT / "package/contents/ui/main.qml").read_text(encoding="utf-8")
 CONFIG = (ROOT / "package/contents/config/main.xml").read_text(encoding="utf-8")
 META = json.loads((ROOT / "package/metadata.json").read_text(encoding="utf-8"))
@@ -200,6 +205,45 @@ class AcerEcBackendTests(unittest.TestCase):
     def test_sensor_helper_path_is_resolved_relative_to_the_widget(self):
         self.assertIn('Qt.resolvedUrl("../code/sensor_manager.py")', MAIN)
         self.assertNotIn("plasmoid.file(", MAIN)
+
+    def test_read_only_publisher_decodes_verified_ec_bytes(self):
+        data = bytearray(256)
+        data[0x13], data[0x14] = 0x2C, 0x0B
+        data[0x15], data[0x16] = 0xA7, 0x0E
+        self.assertEqual(decode_published_ec(data), {
+            "CPU fan (Acer EC)": 2860,
+            "GPU fan (Acer EC)": 3751,
+        })
+
+    def test_publisher_requires_ec_write_support_to_be_disabled(self):
+        with tempfile.TemporaryDirectory() as directory:
+            parameter = Path(directory) / "write_support"
+            parameter.write_text("N\n", encoding="ascii")
+            check_write_protection(str(parameter))
+            parameter.write_text("Y\n", encoding="ascii")
+            with self.assertRaises(RuntimeError):
+                check_write_protection(str(parameter))
+
+    def test_published_rpm_must_be_fresh_and_valid(self):
+        with tempfile.TemporaryDirectory() as directory:
+            output = Path(directory) / "rpm.json"
+            publish({"CPU fan (Acer EC)": 2870, "GPU fan (Acer EC)": 3210}, output=str(output))
+            fans, error = read_published_ec(str(output), now=__import__("time").time())
+            self.assertEqual(fans["CPU fan (Acer EC)"], 2870)
+            self.assertEqual(error, "")
+            fans, error = read_published_ec(str(output), now=__import__("time").time() + 20)
+            self.assertEqual(fans, {})
+            self.assertIn("stale", error)
+
+    def test_sensor_manager_prefers_published_ec_fans(self):
+        result = collect(
+            ec_service_reader=lambda: ({"CPU fan (Acer EC)": 2860, "GPU fan (Acer EC)": 3751}, ""),
+            ec_reader=lambda: (_ for _ in ()).throw(AssertionError("direct EC should not run")),
+            hwmon_reader=lambda: ({}, {}),
+            sensors_reader=lambda: ({}, {}),
+        )
+        self.assertEqual(result["fans"]["CPU fan (Acer EC)"], 2860)
+        self.assertIn("Acer EC (read-only service)", result["sources"])
 
     def test_cpu_and_gpu_fans_have_separate_selectable_readouts(self):
         self.assertIn('model: fanDisplayMode === 0 ? ["CPU", "GPU"]', MAIN)

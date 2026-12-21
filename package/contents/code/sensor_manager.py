@@ -1,15 +1,51 @@
 """Merge real sensor sources into a small JSON protocol for the plasmoid."""
 
 import json
+import os
+import time
 
 from sensor_backends import SensorUnavailable, read_acer_ec, read_hwmon, read_lm_sensors
 
+EC_SERVICE_PATH = "/run/acer-nitro-fan-monitor/rpm.json"
+EC_SERVICE_MAX_AGE = 10
 
-def collect(ec_reader=read_acer_ec, hwmon_reader=read_hwmon, sensors_reader=read_lm_sensors):
-    fans, temperatures, sources, errors = {}, {}, [], []
+
+def read_published_ec(path=EC_SERVICE_PATH, now=None):
+    """Read fresh RPM-only output from the optional root EC publisher."""
+    if not os.path.exists(path):
+        return {}, ""
     try:
-        fans.update(ec_reader())
-        sources.append("Acer EC")
+        with open(path, encoding="utf-8") as stream:
+            payload = json.load(stream)
+        timestamp = float(payload["timestamp"])
+        if (time.time() if now is None else now) - timestamp > EC_SERVICE_MAX_AGE:
+            return {}, "Acer EC reader data is stale"
+        if payload.get("error"):
+            return {}, "Acer EC reader: " + str(payload["error"])
+        fans = payload.get("fans", {})
+        if not isinstance(fans, dict) or not fans:
+            return {}, "Acer EC reader returned no fan data"
+        for value in fans.values():
+            if not isinstance(value, int) or not 0 <= value <= 65535:
+                raise ValueError("invalid fan RPM in EC reader data")
+        return fans, ""
+    except (OSError, ValueError, KeyError, TypeError) as exc:
+        return {}, "Invalid Acer EC reader data: " + str(exc)
+
+
+def collect(ec_service_reader=read_published_ec, ec_reader=read_acer_ec,
+            hwmon_reader=read_hwmon, sensors_reader=read_lm_sensors):
+    fans, temperatures, sources, errors = {}, {}, [], []
+    service_fans, service_error = ec_service_reader()
+    try:
+        if service_fans:
+            fans.update(service_fans)
+            sources.append("Acer EC (read-only service)")
+        else:
+            fans.update(ec_reader())
+            sources.append("Acer EC")
+        if service_error:
+            errors.append(service_error)
     except SensorUnavailable as exc:
         errors.append(str(exc))
 

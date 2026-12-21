@@ -10,6 +10,31 @@ A Plasma 6 widget based on the original Fan Monitor UI. It retains the themes, a
 
 Unavailable sources are omitted and shown as an error in the expanded widget. No simulated measurements are used. Standard installations often restrict the debugfs EC file to root, in which case EC RPM remains unavailable to the desktop user. Do not run Plasma as root or grant broad sudo access. Configure a narrowly scoped, read-only access mechanism only if you understand the security implications; otherwise use a kernel hwmon driver that exposes read-only fan inputs.
 
+### Optional read-only EC reader service
+
+For systems where only root can read the EC interface, this checkout includes a small system service. It reads the 256-byte EC file as root, extracts only the verified CPU/GPU RPM registers, and publishes only those two values under `/run/acer-nitro-fan-monitor/rpm.json`. The service checks that the kernel's `ec_sys` `write_support` parameter is `N` before starting. The plasmoid remains unprivileged and reads the RPM-only output. Installing the service requires one administrator command; it does not add a sudoers rule or enable EC writes.
+
+```sh
+sudo ./system/install-readonly-ec-reader.sh
+kpackagetool6 -t Plasma/Applet -u acer-nitro-fan-monitor-2.0.0.plasmoid
+```
+
+Then restart Plasma or remove and re-add the widget so its QML reloads. Remove the helper service with:
+
+```sh
+sudo ./system/remove-readonly-ec-reader.sh
+```
+
+Check the helper and readings with:
+
+```sh
+systemctl status acer-nitro-ec-reader.service
+cat /run/acer-nitro-fan-monitor/rpm.json
+journalctl -u acer-nitro-ec-reader.service -n 30 --no-pager
+```
+
+The installer refuses to proceed unless the EC node is readable by root, returns 256 bytes, and `write_support` is confirmed disabled. It installs a root-owned reader under `/usr/libexec` and a hardened systemd unit. The provided Acer hwmon driver lists AN515-44 and read-only fan inputs, but also exports writable PWM and fan-mode controls; this widget does not install or rely on it.
+
 The maintained community `acer-nitro-ec` driver source lists AN515-44 support and exposes `fan1_input`/`fan2_input`, but the reviewed implementation also provides writable PWM and fan-mode controls. This widget does not install or rely on that module. Driver/kernel compatibility and write-capable controls are outside this project's scope. The standard hwmon backend will automatically use fan inputs if another installed driver exposes them.
 
 Temperatures can come from hwmon or `lm-sensors`; the known setup reports CPU and GPU temperatures but does not expose standard fan RPM. Kernel detected during development: `7.3.9-pikaos` (runtime machine; other kernels may differ).

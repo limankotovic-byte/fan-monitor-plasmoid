@@ -29,3 +29,8 @@
 - Resolved the sensor manager path relative to the widget QML file.
 - Added separate CPU and GPU RPM cards with a both/CPU/GPU selector.
 - Increased the expanded widget layout height to fit both fan readings.
+
+### Read-only EC access option
+- Added an optional hardened systemd EC reader that publishes only the two verified RPM values when debugfs is root-only.
+- Installer checks that `ec_sys` write support is disabled and validates the 256-byte interface; added a reversible removal script.
+- Plasmoid consumes fresh RPM-only service output without running Plasma as root.
