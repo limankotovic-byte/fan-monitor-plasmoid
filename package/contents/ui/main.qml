@@ -81,14 +81,17 @@ PlasmoidItem {
     // HELPER FUNCTIONS
     // ==========================================
 
-    /**
-     * Returns the maximum fan speed (RPM) across all detected fans.
-     * @returns {number} Max RPM value, or 0 if no fan data available.
-     */
+    function getSelectedFanRoles() {
+        if (fanDisplayMode === 1) return ["CPU"]
+        if (fanDisplayMode === 2) return ["GPU"]
+        return ["CPU", "GPU"]
+    }
+
     function getMaxFanSpeed() {
-        let max = 0
-        for (let fan in fanData) {
-            if (fanData[fan] > max) max = fanData[fan]
+        let max = -1
+        for (let role of getSelectedFanRoles()) {
+            let rpm = getFanRpmForRole(role)
+            if (rpm > max) max = rpm
         }
         return max
     }
@@ -112,6 +115,15 @@ PlasmoidItem {
         return -1
     }
 
+    function getCompactFanText() {
+        let values = []
+        for (let role of getSelectedFanRoles()) {
+            let rpm = getFanRpmForRole(role)
+            values.push(rpm < 0 ? "---" : Math.round(rpm).toString())
+        }
+        return values.join(" / ")
+    }
+
     // ==========================================
     // DYNAMIC ICON
     // ==========================================
@@ -131,7 +143,10 @@ PlasmoidItem {
 
         let tooltip = ""
         if (showFanSpeed) {
-            for (let fan in fanData) tooltip += `${fan}: ${fanData[fan]} ${fanSpeedUnit}\n`
+            for (let role of getSelectedFanRoles()) {
+                let rpm = getFanRpmForRole(role)
+                if (rpm >= 0) tooltip += `${role} fan: ${rpm} ${fanSpeedUnit}\n`
+            }
         }
         if (showTemperature) {
             for (let temp in tempData) tooltip += `${temp}: ${tempData[temp]}°C\n`
@@ -143,9 +158,9 @@ PlasmoidItem {
     // COMPACT REPRESENTATION
     // ==========================================
     compactRepresentation: Item {
-        Layout.minimumWidth: 90
+        Layout.minimumWidth: fanDisplayMode === 0 ? 145 : 95
         Layout.minimumHeight: Kirigami.Units.iconSizes.small
-        Layout.preferredWidth: 90
+        Layout.preferredWidth: fanDisplayMode === 0 ? 145 : 95
         Layout.preferredHeight: Layout.minimumHeight
         Layout.margins: 4
 
@@ -207,14 +222,12 @@ PlasmoidItem {
             }
 
             Item {
-                width: 45
+                width: fanDisplayMode === 0 ? 104 : 54
                 height: 20
                 anchors.verticalCenter: parent.verticalCenter
 
                 property string rpmText: {
-                    if (!hasData) return "---"
-                    let maxSpeed = getMaxFanSpeed()
-                    return maxSpeed > 0 ? maxSpeed.toString() : "---"
+                    return getCompactFanText()
                 }
 
                 onRpmTextChanged: textCanvasCompact.requestPaint()
@@ -252,10 +265,18 @@ PlasmoidItem {
     // FULL REPRESENTATION
     // ==========================================
     fullRepresentation: Item {
+        id: fullView
         Layout.minimumWidth: 500
         Layout.minimumHeight: 450
         Layout.preferredWidth: 550
         Layout.preferredHeight: 500
+
+        function requestGraphPaint() {
+            for (let i = 0; i < fanPlotRepeater.count; i++) {
+                let plot = fanPlotRepeater.itemAt(i)
+                if (plot) plot.graphCanvas.requestPaint()
+            }
+        }
 
         // Backdrop gradient to match Utterly Sweet
         Rectangle {
@@ -391,8 +412,7 @@ PlasmoidItem {
                             timeRange = timeRangeOptions[currentIndex].value
                             plasmoid.configuration.timeRange = timeRange
                             chartNow = Date.now()
-                            gridCanvas.requestPaint()
-                            chartCanvas.requestPaint()
+                            fullView.requestGraphPaint()
                         }
                     }
                 }
@@ -405,8 +425,7 @@ PlasmoidItem {
                     onClicked: {
                         chartNow = Date.now()
                         updateSensorData()
-                        gridCanvas.requestPaint()
-                        chartCanvas.requestPaint()
+                        fullView.requestGraphPaint()
                     }
                 }
             }
@@ -493,200 +512,195 @@ PlasmoidItem {
                     RowLayout {
                         Layout.fillWidth: true
                         Text {
-                            text: "Fan Speed Graph (Max RPM)"
+                            text: "Fan Speed Graph"
                             font.pixelSize: 14
                             font.bold: true
                             color: colorAccentPurple
                             Layout.fillWidth: true
                         }
-                        Item {
-                            width: 70
-                            height: 20
-
-                            property string rpmText: {
-                                if (!hasData) return "--- RPM"
-                                let maxSpeed = getMaxFanSpeed()
-                                return maxSpeed + " RPM"
+                        RowLayout {
+                            spacing: 8
+                            Text {
+                                visible: fanDisplayMode !== 2
+                                text: "CPU " + (getFanRpmForRole("CPU") < 0
+                                               ? "---" : getFanRpmForRole("CPU")) + " RPM"
+                                color: colorAccentCyan
+                                font.pixelSize: 14
+                                font.bold: true
                             }
+                            Text {
+                                visible: fanDisplayMode === 0
+                                text: "|"
+                                color: colorTextMuted
+                            }
+                            Text {
+                                visible: fanDisplayMode !== 1
+                                text: "GPU " + (getFanRpmForRole("GPU") < 0
+                                               ? "---" : getFanRpmForRole("GPU")) + " RPM"
+                                color: colorAccentPink
+                                font.pixelSize: 14
+                                font.bold: true
+                            }
+                        }
+                    }
 
-                            onRpmTextChanged: textCanvasFull.requestPaint()
+                    // One independent chart per selected fan.
+                    Item {
+                        Layout.fillWidth: true
+                        Layout.fillHeight: true
 
-                            Canvas {
-                                id: textCanvasFull
-                                anchors.fill: parent
-                                renderStrategy: Canvas.Cooperative
-                                onPaint: {
-                                    var ctx = getContext("2d")
-                                    ctx.clearRect(0, 0, width, height)
-                                    var gradient = ctx.createLinearGradient(0, 0, width, 0)
-                                    gradient.addColorStop(0, colorAccentCyan)
-                                    gradient.addColorStop(0.5, colorAccentPurple)
-                                    gradient.addColorStop(1, colorAccentPink)
+                        ColumnLayout {
+                            anchors.fill: parent
+                            anchors.bottomMargin: 20
+                            spacing: 6
 
-                                    ctx.fillStyle = gradient
-                                    ctx.font = "bold 16px sans-serif"
-                                    ctx.textBaseline = "middle"
-                                    ctx.fillText(parent.rpmText, 0, height / 2)
+                            Repeater {
+                                id: fanPlotRepeater
+                                model: root.getSelectedFanRoles()
+
+                                delegate: Item {
+                                    id: plotItem
+                                    required property string modelData
+                                    property alias graphCanvas: plotCanvas
+                                    Layout.fillWidth: true
+                                    Layout.fillHeight: true
+                                    Layout.minimumHeight: 75
+
+                                    ColumnLayout {
+                                        anchors.fill: parent
+                                        spacing: 2
+
+                                        RowLayout {
+                                            Layout.fillWidth: true
+                                            Text {
+                                                text: modelData + " fan"
+                                                color: modelData === "CPU" ? colorAccentCyan : colorAccentPink
+                                                font.pixelSize: 12
+                                                font.bold: true
+                                                Layout.fillWidth: true
+                                            }
+                                            Text {
+                                                text: {
+                                                    let rpm = getFanRpmForRole(modelData)
+                                                    return rpm < 0 ? "--- RPM" : rpm + " RPM"
+                                                }
+                                                color: modelData === "CPU" ? colorAccentCyan : colorAccentPink
+                                                font.pixelSize: 12
+                                                font.bold: true
+                                            }
+                                        }
+
+                                        RowLayout {
+                                            Layout.fillWidth: true
+                                            Layout.fillHeight: true
+                                            Item {
+                                                Layout.preferredWidth: 42
+                                                Layout.fillHeight: true
+                                                Repeater {
+                                                    model: kYAxisSteps + 1
+                                                    Text {
+                                                        text: kMaxRpmScale - index * (kMaxRpmScale / kYAxisSteps)
+                                                        font.pixelSize: 9
+                                                        font.bold: true
+                                                        y: (parent.height / kYAxisSteps) * index - height / 2
+                                                        anchors.right: parent.right
+                                                        anchors.rightMargin: 5
+                                                        color: {
+                                                            let rpm = kMaxRpmScale - index * (kMaxRpmScale / kYAxisSteps)
+                                                            if (rpm >= criticalThreshold) return colorCritical
+                                                            if (rpm >= warningThreshold) return colorWarning
+                                                            return colorAccentCyan
+                                                        }
+                                                    }
+                                                }
+                                            }
+
+                                            Canvas {
+                                                id: plotCanvas
+                                                Layout.fillWidth: true
+                                                Layout.fillHeight: true
+                                                renderStrategy: Canvas.Cooperative
+                                                onPaint: {
+                                                    let ctx = getContext("2d")
+                                                    ctx.clearRect(0, 0, width, height)
+                                                    ctx.strokeStyle = Qt.rgba(colorAccentPurple.r, colorAccentPurple.g, colorAccentPurple.b, 0.2)
+                                                    ctx.lineWidth = 1
+                                                    for (let i = 0; i <= kYAxisSteps; i++) {
+                                                        let y = (height / kYAxisSteps) * i
+                                                        ctx.beginPath()
+                                                        ctx.moveTo(0, y)
+                                                        ctx.lineTo(width, y)
+                                                        ctx.stroke()
+                                                    }
+                                                    let timeDivisors = timeRange * 2
+                                                    for (let i = 0; i <= timeDivisors; i++) {
+                                                        let x = (width / timeDivisors) * i
+                                                        ctx.beginPath()
+                                                        ctx.moveTo(x, 0)
+                                                        ctx.lineTo(x, height)
+                                                        ctx.stroke()
+                                                    }
+
+                                                    let field = modelData === "CPU" ? "cpu" : "gpu"
+                                                    let seriesColor = modelData === "CPU" ? colorAccentCyan : colorAccentPink
+                                                    let now = chartNow
+                                                    let rangeMs = timeRange * 3600 * 1000
+                                                    let segmentOpen = false
+                                                    ctx.beginPath()
+                                                    ctx.lineWidth = 2.5
+                                                    ctx.lineJoin = "round"
+                                                    ctx.strokeStyle = seriesColor
+                                                    for (let i = 0; i < fanHistory.length; i++) {
+                                                        let point = fanHistory[i]
+                                                        let rpm = point[field]
+                                                        if (rpm === undefined || rpm === null || rpm < 0) {
+                                                            segmentOpen = false
+                                                            continue
+                                                        }
+                                                        let ageMs = now - point.time
+                                                        let x = Math.max(0, Math.min(width, width - (ageMs / rangeMs) * width))
+                                                        let y = height - (Math.max(0, Math.min(kMaxRpmScale, rpm)) / kMaxRpmScale) * height
+                                                        if (segmentOpen) ctx.lineTo(x, y)
+                                                        else ctx.moveTo(x, y)
+                                                        segmentOpen = true
+                                                    }
+                                                    ctx.stroke()
+
+                                                    ctx.fillStyle = seriesColor
+                                                    for (let i = 0; i < fanHistory.length; i++) {
+                                                        let point = fanHistory[i]
+                                                        let rpm = point[field]
+                                                        if (rpm === undefined || rpm === null || rpm < 0) continue
+                                                        let ageMs = now - point.time
+                                                        let x = Math.max(0, Math.min(width, width - (ageMs / rangeMs) * width))
+                                                        let y = height - (Math.max(0, Math.min(kMaxRpmScale, rpm)) / kMaxRpmScale) * height
+                                                        ctx.beginPath()
+                                                        ctx.arc(x, y, 2.3, 0, Math.PI * 2)
+                                                        ctx.fill()
+                                                    }
+                                                }
+
+                                                Connections {
+                                                    target: root
+                                                    function onFanHistoryChanged() { plotCanvas.requestPaint() }
+                                                    function onChartNowChanged() { plotCanvas.requestPaint() }
+                                                }
+                                                Connections {
+                                                    target: timeRangeCombo
+                                                    function onCurrentIndexChanged() { plotCanvas.requestPaint() }
+                                                }
+                                            }
+                                        }
+                                    }
                                 }
                             }
                         }
                     }
 
-                    // CHART COMPONENT
-                    Item {
-                        Layout.fillWidth: true
-                        Layout.fillHeight: true
-
-                        // Y-AXIS LABELS
-                        Item {
-                            width: 45
-                            anchors.left: parent.left
-                            anchors.top: parent.top
-                            anchors.bottom: parent.bottom
-                            anchors.bottomMargin: 20
-
-                            Repeater {
-                                model: kYAxisSteps + 1  // 5000, 4000, 3000, 2000, 1000, 0
-                                Text {
-                                    text: (kMaxRpmScale - index * (kMaxRpmScale / kYAxisSteps))
-                                    font.pixelSize: 11
-                                    font.bold: true
-                                    y: (parent.height / kYAxisSteps) * index - height / 2
-                                    anchors.right: parent.right
-                                    anchors.rightMargin: 8
-                                    color: {
-                                        let rpm = kMaxRpmScale - index * (kMaxRpmScale / kYAxisSteps)
-                                        if (rpm >= criticalThreshold) return colorCritical
-                                        if (rpm >= warningThreshold) return colorWarning
-                                        return colorAccentCyan
-                                    }
-                                }
-                            }
-                        }
-
-                        // CHART CANVAS
-                        Item {
-                            anchors.left: parent.left
-                            anchors.right: parent.right
-                            anchors.top: parent.top
-                            anchors.bottom: parent.bottom
-                            anchors.leftMargin: 45
-                            anchors.bottomMargin: 20
-
-                            Canvas {
-                                id: gridCanvas
-                                anchors.fill: parent
-                                renderStrategy: Canvas.Cooperative
-                                onPaint: {
-                                    let ctx = getContext("2d")
-                                    ctx.clearRect(0, 0, width, height)
-
-                                    // Y grid lines
-                                    ctx.strokeStyle = Qt.rgba(colorAccentPurple.r, colorAccentPurple.g, colorAccentPurple.b, 0.2)
-                                    ctx.lineWidth = 1
-                                    for (let i = 0; i <= kYAxisSteps; i++) {
-                                        let y = (height / kYAxisSteps) * i
-                                        ctx.beginPath()
-                                        ctx.moveTo(0, y)
-                                        ctx.lineTo(width, y)
-                                        ctx.stroke()
-                                    }
-
-                                    // X grid lines (half-hour blocks based on timeRange)
-                                    let timeDivisors = timeRange * 2
-                                    for (let i = 0; i <= timeDivisors; i++) {
-                                        let x = (width / timeDivisors) * i
-                                        ctx.beginPath()
-                                        ctx.moveTo(x, 0)
-                                        ctx.lineTo(x, height)
-                                        ctx.stroke()
-                                    }
-                                }
-                            }
-
-                            Canvas {
-                                id: chartCanvas
-                                anchors.fill: parent
-                                renderStrategy: Canvas.Cooperative
-                                onPaint: {
-                                    let ctx = getContext("2d")
-                                    ctx.clearRect(0, 0, width, height)
-
-                                    if (fanHistory.length < 2) return
-
-                                    let gradient = ctx.createLinearGradient(0, height, 0, 0)
-                                    gradient.addColorStop(0, colorAccentCyan)
-                                    gradient.addColorStop(0.6, colorAccentPurple)
-                                    gradient.addColorStop(1, colorAccentPink)
-
-                                    ctx.strokeStyle = gradient
-                                    ctx.lineWidth = 3
-                                    ctx.lineJoin = "round"
-
-                                    ctx.beginPath()
-
-                                    let now = chartNow
-                                    let rangeMs = timeRange * 3600 * 1000
-
-                                    for (let i = 0; i < fanHistory.length; i++) {
-                                        let pt = fanHistory[i]
-                                        let ageMs = now - pt.time
-                                        // X position based on exact time relative to now
-                                        let x = width - (ageMs / rangeMs) * width
-                                        if (x < 0) x = 0
-
-                                        let normalizedRpm = Math.max(0, Math.min(kMaxRpmScale, pt.rpm))
-                                        let y = height - (normalizedRpm / kMaxRpmScale) * height
-
-                                        if (i === 0) {
-                                            ctx.moveTo(x, y)
-                                        } else {
-                                            ctx.lineTo(x, y)
-                                        }
-                                    }
-                                    ctx.stroke()
-
-                                    // Area fill
-                                    let fillGradient = ctx.createLinearGradient(0, height, 0, 0)
-                                    fillGradient.addColorStop(0, Qt.rgba(colorAccentCyan.r, colorAccentCyan.g, colorAccentCyan.b, 0.0))
-                                    fillGradient.addColorStop(1, Qt.rgba(colorAccentPink.r, colorAccentPink.g, colorAccentPink.b, 0.3))
-
-                                    ctx.lineTo(width, height)
-                                    if (fanHistory.length > 0) {
-                                        let firstPt = fanHistory[0]
-                                        let firstX = width - ((now - firstPt.time) / rangeMs) * width
-                                        if (firstX < 0) firstX = 0
-                                        ctx.lineTo(firstX, height)
-                                    } else {
-                                        ctx.lineTo(0, height)
-                                    }
-
-                                    ctx.closePath()
-                                    ctx.fillStyle = fillGradient
-                                    ctx.fill()
-                                }
-
-                                Connections {
-                                    target: root
-                                    function onFanHistoryChanged() { chartCanvas.requestPaint() }
-                                }
-                                Connections {
-                                    target: timeRangeCombo
-                                    function onCurrentIndexChanged() { 
-                                        gridCanvas.requestPaint()
-                                        chartCanvas.requestPaint() 
-                                    }
-                                }
-                            }
-                        }
-
                         // X-AXIS TIME LABELS
                         Item {
-                            anchors.left: parent.left
-                            anchors.right: parent.right
-                            anchors.bottom: parent.bottom
-                            anchors.leftMargin: 45
-                            height: 20
+                            Layout.fillWidth: true
+                            Layout.preferredHeight: 20
 
                             Repeater {
                                 model: timeRange + 1
@@ -700,9 +714,9 @@ PlasmoidItem {
                                     font.bold: true
                                     color: colorTextMuted
                                     x: {
-                                        if (index === 0) return 0
+                                        if (index === 0) return 42
                                         if (index === timeRange) return parent.width - width
-                                        return (parent.width / timeRange) * index - width / 2
+                                        return 42 + ((parent.width - 42) / timeRange) * index - width / 2
                                     }
                                     anchors.bottom: parent.bottom
                                     anchors.bottomMargin: 0
@@ -710,7 +724,6 @@ PlasmoidItem {
                             }
                         }
                     }
-
                     PlasmaComponents3.Label {
                         text: lastError
                               ? lastError + (sensorSources ? " · Available: " + sensorSources : "")
@@ -723,7 +736,6 @@ PlasmoidItem {
                 }
             }
         }
-    }
 
     // ==========================================
     // TIMERS
@@ -756,10 +768,10 @@ PlasmoidItem {
         running: expanded
         onTriggered: {
             chartNow = Date.now()
-            chartCanvas.requestPaint()
+            fullView.requestGraphPaint()
 
             if (Object.keys(fanData).length > 0) {
-                addFanSpeed(getMaxFanSpeed(), false)
+                addFanSample(false)
             }
         }
     }
@@ -770,27 +782,28 @@ PlasmoidItem {
 
     property bool isUpdating: false
 
-    /**
-     * Adds a fan speed data point to the history graph.
-     * Uses time-bucketing to avoid excessive points.
-     * @param {number} speed - RPM value to record.
-     * @param {boolean} forceNewPoint - If true, always creates a new point.
-     */
-    function addFanSpeed(speed, forceNewPoint) {
+    /** Store separate CPU/GPU peak values in one-minute history buckets. */
+    function addFanSample(forceNewPoint) {
         if (typeof forceNewPoint === "undefined") forceNewPoint = false
-
         let now = Date.now()
+        let sample = {
+            cpu: getFanRpmForRole("CPU"),
+            gpu: getFanRpmForRole("GPU"),
+            time: now
+        }
+        if (sample.cpu < 0 && sample.gpu < 0) return
 
         // History retention is independent from the selected viewport.
         // This lets users switch from 2h to 5h/8h without losing older samples.
         if (fanHistory.length === 0 || forceNewPoint || (now - _lastHistoryTime) >= kHistoryBucketMs) {
-            fanHistory.push({ rpm: speed, time: now })
+            fanHistory.push(sample)
             _lastHistoryTime = now
         } else {
-            // Keep the highest RPM seen in the current one-minute bucket.
             let lastIdx = fanHistory.length - 1
-            if (speed > fanHistory[lastIdx].rpm) {
-                fanHistory[lastIdx].rpm = speed
+            for (let role of ["cpu", "gpu"]) {
+                if (sample[role] >= 0 && (fanHistory[lastIdx][role] < 0 || sample[role] > fanHistory[lastIdx][role])) {
+                    fanHistory[lastIdx][role] = sample[role]
+                }
             }
             fanHistory[lastIdx].time = now
         }
@@ -835,7 +848,7 @@ PlasmoidItem {
             hasData = Object.keys(fanData).length > 0 || Object.keys(tempData).length > 0
             let errors = (result.errors || []).join("; ")
             lastError = errors || (hasData ? "" : "No sensor data available")
-            if (Object.keys(fanData).length > 0) addFanSpeed(getMaxFanSpeed())
+            if (Object.keys(fanData).length > 0) addFanSample()
         } catch (error) {
             clearSensorData("Invalid sensor response: " + error.toString())
         }
@@ -960,14 +973,7 @@ PlasmoidItem {
             hasData = Object.keys(newFanData).length > 0 || Object.keys(newTempData).length > 0
             lastError = ""
 
-            // Record peak fan speed to history
-            if (Object.keys(newFanData).length > 0) {
-                let maxFanSpeed = 0
-                for (let fan in newFanData) {
-                    if (newFanData[fan] > maxFanSpeed) maxFanSpeed = newFanData[fan]
-                }
-                addFanSpeed(maxFanSpeed)
-            }
+            if (Object.keys(newFanData).length > 0) addFanSample()
         } catch (error) {
             clearSensorData("Error parsing data: " + error.toString())
         }

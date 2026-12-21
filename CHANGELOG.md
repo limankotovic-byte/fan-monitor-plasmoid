@@ -34,3 +34,9 @@
 - Added an optional hardened systemd EC reader that publishes only the two verified RPM values when debugfs is root-only.
 - Installer checks that `ec_sys` write support is disabled and validates the 256-byte interface; added a reversible removal script.
 - Plasmoid consumes fresh RPM-only service output without running Plasma as root.
+
+## [2.0.0] - 2026-12-21 (fan series follow-up)
+
+- Stored CPU and GPU RPM independently in graph history and draw separate colored graph panels for selected fans.
+- Updated graph readout, tooltip, animation, and compact panel RPM display to follow Both / CPU / GPU selection.
+- Expanded the compact panel representation when both RPM values are selected.

@@ -129,6 +129,7 @@ class CompactUiRegressionTests(unittest.TestCase):
         self.assertIn("gradient.addColorStop(0.5, colorAccentPurple.toString())", block)
         self.assertIn("gradient.addColorStop(1, colorAccentPink.toString())", block)
         self.assertIn("ctx.fillText(parent.rpmText, 0, height / 2)", block)
+        self.assertIn("property string rpmText: {\n                    return getCompactFanText()", block)
 
 
 class GraphRegressionTests(unittest.TestCase):
@@ -150,9 +151,24 @@ class GraphRegressionTests(unittest.TestCase):
         self.assertIn("chartNow = Date.now()", MAIN)
 
     def test_canvas_clears_before_short_history_return(self):
-        clear_pos = MAIN.index('ctx.clearRect(0, 0, width, height)', MAIN.index('id: chartCanvas'))
-        return_pos = MAIN.index('if (fanHistory.length < 2) return', MAIN.index('id: chartCanvas'))
-        self.assertLess(clear_pos, return_pos)
+        plot_pos = MAIN.index('id: plotCanvas')
+        clear_pos = MAIN.index('ctx.clearRect(0, 0, width, height)', plot_pos)
+        draw_pos = MAIN.index('for (let i = 0; i < fanHistory.length; i++)', plot_pos)
+        self.assertLess(clear_pos, draw_pos)
+
+    def test_graph_history_tracks_cpu_and_gpu_independently(self):
+        self.assertIn('cpu: getFanRpmForRole("CPU")', MAIN)
+        self.assertIn('gpu: getFanRpmForRole("GPU")', MAIN)
+        self.assertIn('id: fanPlotRepeater', MAIN)
+        self.assertIn('model: root.getSelectedFanRoles()', MAIN)
+        self.assertIn('modelData === "CPU" ? colorAccentCyan : colorAccentPink', MAIN)
+        self.assertIn('text: "Fan Speed Graph"', MAIN)
+
+    def test_panel_and_graph_readouts_obey_fan_selection(self):
+        self.assertIn('return values.join(" / ")', MAIN)
+        self.assertIn('visible: fanDisplayMode !== 2', MAIN)
+        self.assertIn('visible: fanDisplayMode !== 1', MAIN)
+        self.assertIn('Layout.preferredWidth: fanDisplayMode === 0 ? 145 : 95', MAIN)
 
     def test_history_uses_one_minute_buckets(self):
         self.assertIn("readonly property int kHistoryBucketMs: 60000", MAIN)
