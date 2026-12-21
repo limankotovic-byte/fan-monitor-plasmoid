@@ -6,31 +6,69 @@ if [ "$(id -u)" -ne 0 ]; then
     exit 1
 fi
 
+for command_name in cat dirname id install systemctl; do
+    if ! command -v "$command_name" >/dev/null 2>&1; then
+        echo "Missing required command: $command_name" >&2
+        exit 1
+    fi
+done
+if [ ! -x /usr/bin/python3 ]; then
+    echo "Missing required interpreter: /usr/bin/python3" >&2
+    exit 1
+fi
+
+script_dir=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 parameter=/sys/module/ec_sys/parameters/write_support
 interface=/sys/kernel/debug/ec/ec0/io
-if [ ! -r "$parameter" ] || [ "$(cat "$parameter")" != N ]; then
-    echo "Refusing setup: ec_sys write_support is not confirmed disabled (N)." >&2
+if [ ! -r "$parameter" ]; then
+    echo "ec_sys is not loaded or write_support cannot be read: $parameter" >&2
+    echo "Check that the running kernel provides ec_sys and debugfs." >&2
+    exit 1
+fi
+write_support=$(cat "$parameter")
+if [ "$write_support" != N ]; then
+    echo "Refusing setup: ec_sys write_support must be N (found '$write_support')." >&2
+    echo "Do not enable EC writes for this read-only monitor." >&2
     exit 1
 fi
 if [ ! -r "$interface" ]; then
-    echo "EC interface is not readable by root: $interface" >&2
+    echo "EC interface is missing or unreadable by root: $interface" >&2
     exit 1
 fi
 if ! /usr/bin/python3 - "$interface" <<'PY'
 import sys
-with open(sys.argv[1], 'rb') as stream:
-    if len(stream.read(256)) != 256:
-        raise SystemExit('EC interface did not return 256 bytes')
+try:
+    with open(sys.argv[1], 'rb') as stream:
+        data = stream.read(256)
+except OSError as exc:
+    raise SystemExit(f'Cannot read EC interface: {exc}')
+if len(data) != 256:
+    raise SystemExit(f'EC interface returned {len(data)} bytes; expected 256')
 PY
 then
     echo "Refusing setup: EC interface validation failed." >&2
     exit 1
 fi
 
-install -D -o root -g root -m 0755 "$(dirname "$0")/acer_nitro_ec_publisher.py" \
+install -D -o root -g root -m 0755 "$script_dir/acer_nitro_ec_publisher.py" \
     /usr/libexec/acer-nitro-fan-monitor/ec-publisher.py
-install -D -o root -g root -m 0644 "$(dirname "$0")/acer-nitro-ec-reader.service" \
+install -D -o root -g root -m 0644 "$script_dir/acer-nitro-ec-reader.service" \
     /etc/systemd/system/acer-nitro-ec-reader.service
+install -D -o root -g root -m 0644 "$script_dir/acer-nitro-ec-reader.modules" \
+    /etc/modules-load.d/acer-nitro-ec-reader.conf
+install -D -o root -g root -m 0644 "$script_dir/acer-nitro-ec-reader.modprobe" \
+    /etc/modprobe.d/acer-nitro-ec-reader.conf
+
 systemctl daemon-reload
-systemctl enable --now acer-nitro-ec-reader.service
+systemctl enable acer-nitro-ec-reader.service
+if systemctl is-active --quiet acer-nitro-ec-reader.service; then
+    systemctl restart acer-nitro-ec-reader.service
+else
+    systemctl start acer-nitro-ec-reader.service
+fi
+if ! systemctl is-active --quiet acer-nitro-ec-reader.service; then
+    echo "EC reader did not stay active. Recent service log:" >&2
+    systemctl --no-pager -n 30 status acer-nitro-ec-reader.service >&2 || true
+    exit 1
+fi
 systemctl --no-pager --full status acer-nitro-ec-reader.service

@@ -1,107 +1,151 @@
 # Acer Nitro Fan Monitor Plasmoid
 
-A Plasma 6 widget based on the original Fan Monitor UI. It retains the themes, animated fan icon, settings, and RPM history graph, and reads actual sensor data through small read-only Linux backends.
+A KDE Plasma 6 widget for monitoring CPU and GPU temperatures and fan RPM on Acer Nitro laptops. The widget keeps the original fan animation, three themes, compact panel display, configurable thresholds, and 2/5/8 hour RPM graph. It does not simulate sensor readings.
 
-## Sensors and safety
+The main target is Acer Nitro AN515-44. Other Acer models are not assumed to share its verified EC map.
 
-- **Acer EC:** reads only the 256-byte `/sys/kernel/debug/ec/ec0/io` interface. Verified fan byte mapping is CPU low/high `0x13`/`0x14` and GPU low/high `0x15`/`0x16`; RPM is `(high << 8) | low`. The plasmoid never writes to the EC.
-- **Linux hwmon:** reads `fan*_input` and `temp*_input` files when a driver exposes them. It does not read or write PWM controls.
-- **lm-sensors:** supplies temperatures and any standard fan RPM values available from the `sensors` command.
+## Sensor sources and safety
 
-Unavailable sources are omitted and shown as an error in the expanded widget. No simulated measurements are used. Standard installations often restrict the debugfs EC file to root, in which case EC RPM remains unavailable to the desktop user. Do not run Plasma as root or grant broad sudo access. Configure a narrowly scoped, read-only access mechanism only if you understand the security implications; otherwise use a kernel hwmon driver that exposes read-only fan inputs.
+The sensor manager combines these read-only sources:
 
-### Optional read-only EC reader service
+1. **Acer EC RPM** — CPU fan low/high bytes at `0x13`/`0x14`, GPU fan low/high bytes at `0x15`/`0x16`. RPM is `(high << 8) | low`. These offsets are the verified AN515-44 mapping used by this project.
+2. **Linux hwmon** — reads existing `fan*_input` and `temp*_input` files. It never reads or writes `pwm*` controls.
+3. **lm-sensors** — provides available temperatures and any standard fan RPM sensors.
 
-For systems where only root can read the EC interface, this checkout includes a small system service. It reads the 256-byte EC file as root, extracts only the verified CPU/GPU RPM registers, and publishes only those two values under `/run/acer-nitro-fan-monitor/rpm.json`. The service checks that the kernel's `ec_sys` `write_support` parameter is `N` before starting. The plasmoid remains unprivileged and reads the RPM-only output. Installing the service requires one administrator command; it does not add a sudoers rule or enable EC writes.
+A fan card shows `--- RPM` when its fan source is unavailable. The status badge can still say `Connected` when temperatures are available; this means at least one sensor source returned data, not that both fan RPM sensors are connected.
+
+The plasmoid runs as the desktop user. If that user cannot read the EC debugfs node, an optional small root service can publish just the two verified RPM values. That service opens the EC file read-only, writes no EC registers, and publishes only RPM JSON in `/run`. It checks that `ec_sys` has `write_support=N` before running. It creates no sudoers rule and does not run Plasma as root. The service is optional; the widget remains usable for temperatures without it.
+
+Never enable `write_support`, run Plasma as root, or change fan curves or BIOS settings for this widget.
+
+## Requirements
+
+| Feature | Requirements |
+| --- | --- |
+| Widget | KDE Plasma 6, `kpackagetool6`, Python 3 |
+| Temperature fallback | `lm-sensors` and the `sensors` command (optional if hwmon already provides temperatures) |
+| EC reader service | systemd, `/usr/bin/python3`, loaded `ec_sys` module, debugfs EC node at `/sys/kernel/debug/ec/ec0/io` |
+| Package build | Python 3 standard library only; no `zip` command required |
+
+The service installer verifies that the EC node can be read by root and returns exactly 256 bytes. It refuses to install unless `/sys/module/ec_sys/parameters/write_support` contains `N`.
+
+## Install the widget
+
+Clone the official fork on the supported branch, then enter the checkout:
 
 ```sh
-sudo ./system/install-readonly-ec-reader.sh
-kpackagetool6 -t Plasma/Applet -u acer-nitro-fan-monitor-2.0.0.plasmoid
+git clone --branch acer-nitro https://github.com/sexol123/acer-nitro-fan-monitor-plasmoid.git
+cd acer-nitro-fan-monitor-plasmoid
 ```
 
-Then restart Plasma or remove and re-add the widget so its QML reloads. Remove the helper service with:
-
-```sh
-sudo ./system/remove-readonly-ec-reader.sh
-```
-
-Check the helper and readings with:
-
-```sh
-systemctl status acer-nitro-ec-reader.service
-cat /run/acer-nitro-fan-monitor/rpm.json
-journalctl -u acer-nitro-ec-reader.service -n 30 --no-pager
-```
-
-The installer refuses to proceed unless the EC node is readable by root, returns 256 bytes, and `write_support` is confirmed disabled. It installs a root-owned reader under `/usr/libexec` and a hardened systemd unit. The provided Acer hwmon driver lists AN515-44 and read-only fan inputs, but also exports writable PWM and fan-mode controls; this widget does not install or rely on it.
-
-The maintained community `acer-nitro-ec` driver source lists AN515-44 support and exposes `fan1_input`/`fan2_input`, but the reviewed implementation also provides writable PWM and fan-mode controls. This widget does not install or rely on that module. Driver/kernel compatibility and write-capable controls are outside this project's scope. The standard hwmon backend will automatically use fan inputs if another installed driver exposes them.
-
-Temperatures can come from hwmon or `lm-sensors`; the known setup reports CPU and GPU temperatures but does not expose standard fan RPM. Kernel detected during development: `7.3.9-pikaos` (runtime machine; other kernels may differ).
-
-## Install
-
-Requirements: KDE Plasma 6, Python 3, and optionally `lm-sensors`.
-
-From a checkout, install for the current user:
+Install for the current user:
 
 ```sh
 kpackagetool6 -t Plasma/Applet -i package
 ```
 
-Upgrade an existing installation with the same plugin ID:
-
-```sh
-kpackagetool6 -t Plasma/Applet -u package
-```
-
-Then add **Acer Nitro Fan Monitor Plasmoid** from the Plasma widget browser. To build the distributable archive:
-
-```sh
-zip -r acer-nitro-fan-monitor-2.0.0.plasmoid package
-```
-
-Install the archive with:
+Or install the included archive:
 
 ```sh
 kpackagetool6 -t Plasma/Applet -i acer-nitro-fan-monitor-2.0.0.plasmoid
 ```
 
-Remove it with:
+Add **Acer Nitro Fan Monitor Plasmoid** from Plasma’s widget browser. When replacing an existing version, upgrade it with:
+
+```sh
+kpackagetool6 -t Plasma/Applet -u acer-nitro-fan-monitor-2.0.0.plasmoid
+```
+
+Plasma can keep an already loaded QML instance after an upgrade. Restart the shell or remove and add the widget again to load the updated files. From a terminal, `plasmashell --replace` restarts the shell; the panel may briefly disappear while it reloads.
+
+## Enable real Acer EC fan RPM
+
+If the expanded widget shows `Acer EC unavailable: Permission denied`, install the optional reader from the repository root:
+
+```sh
+sudo ./system/install-readonly-ec-reader.sh
+```
+
+The installer checks dependencies and EC access, verifies `write_support=N`, validates the 256-byte interface, installs a root-owned reader and a hardened systemd unit, configures `ec_sys` for loading at boot with `write_support=0`, and starts or restarts the service. It does not add a sudoers rule. The service reads the EC every two seconds and atomically publishes only the CPU and GPU RPM values. The service installer is in the repository checkout and is not included inside the `.plasmoid` archive.
+
+After installation, the current widget should update on its next poll. If it does not, click **Refresh** or restart/re-add the widget.
+
+### Verify service and readings
+
+```sh
+systemctl is-active acer-nitro-ec-reader.service
+systemctl status acer-nitro-ec-reader.service
+cat /sys/module/ec_sys/parameters/write_support
+cat /run/acer-nitro-fan-monitor/rpm.json
+journalctl -u acer-nitro-ec-reader.service -n 30 --no-pager
+```
+
+Expected service output resembles:
+
+```json
+{"fans":{"CPU fan (Acer EC)":2860,"GPU fan (Acer EC)":3751},"timestamp":1797886983.97,"error":null}
+```
+
+The RPM JSON contains no raw EC dump. Its runtime directory is recreated by systemd and the file is world-readable because it contains only the two fan RPM values needed by the unprivileged widget.
+
+### Remove the optional service
+
+From the checkout:
+
+```sh
+sudo ./system/remove-readonly-ec-reader.sh
+```
+
+This disables and removes the service, reader, and its `ec_sys` boot-load entry. It intentionally does not unload `ec_sys`, since another program may use the module; the module remains loaded until reboot. Remove the widget separately:
 
 ```sh
 kpackagetool6 -t Plasma/Applet -r com.sexol123.acernitrofanmonitor
 ```
 
-If replacing the original Fan Monitor, remove `com.liman.fanmonitor` separately after installing this new plugin ID.
+If the original widget is still installed, its different plugin ID is `com.liman.fanmonitor`.
 
-## Development and validation
+## Select and read fans
 
-Run the test suite:
+Open the widget to see separate **CPU fan** and **GPU fan** cards. Use the **Fans** selector to show both fans, CPU only, or GPU only. The compact panel display and graph use the maximum RPM among available fan readings; individual values remain visible in the expanded cards and tooltip.
+
+## Troubleshooting
+
+| Symptom | Meaning and next check |
+| --- | --- |
+| `Connected`, but one or both cards show `--- RPM` | A temperature source is working, but fan RPM is not. Check `systemctl is-active acer-nitro-ec-reader.service` and inspect the JSON file above. |
+| `write_support` check fails | The installer deliberately refuses to continue unless the kernel reports `N`. Do not change it to `Y`; investigate the kernel/module configuration instead. |
+| `EC interface is missing or unreadable by root` | Check that `ec_sys` is loaded and that `/sys/kernel/debug/ec/ec0/io` exists. The installer will not create or guess an EC map. |
+| Service exits with `203/EXEC` or “No such file” | Rerun the current `sudo ./system/install-readonly-ec-reader.sh` from the checkout. It copies the helper and unit, reloads systemd, and restarts the service. |
+| Service is active but JSON has an error | Read `journalctl -u acer-nitro-ec-reader.service -n 30 --no-pager`. The service does not hide EC read or byte-validation failures. |
+| JSON is absent or stale | Confirm the service is active. The widget accepts service readings no older than 10 seconds. |
+| `kpackagetool6` prints `KPackageStructure ... does not match` for other IDs | Those warnings refer to other installed packages. Check for the final `Successfully installed` or `Successfully upgraded` line for this widget. |
+
+## Build and test
+
+Build or refresh the `.plasmoid` archive using the standard library:
+
+```sh
+python3 tools/build_plasmoid.py
+```
+
+Run the test suite and validate metadata:
 
 ```sh
 python3 -m unittest discover -s tests -p 'test_*.py' -v
-```
-
-Validate metadata and install/upgrade locally:
-
-```sh
 python3 -m json.tool package/metadata.json >/dev/null
-kpackagetool6 -t Plasma/Applet -i package
-kpackagetool6 -t Plasma/Applet -u package
 ```
 
-Hardware readings can be checked as the desktop user by running the bundled manager:
+The tests cover EC byte order, malformed readings, service output freshness, permission failures, service-path consistency, selectable CPU/GPU cards, and existing graph/UI regressions. Installation and upgrade can be checked without changing the user’s Plasma setup by setting `XDG_DATA_HOME` to a temporary directory.
+
+To inspect sensor-manager output as the desktop user:
 
 ```sh
 python3 package/contents/code/sensor_manager.py
 ```
 
-The JSON response reports the data source and any access errors. A working `.plasmoid` package does not imply EC access; that depends on the running kernel's permissions and available driver interfaces.
+## Driver investigation
 
-## Preserved widget features
-
-Three visual themes, configurable thresholds and polling, optional animation, compact panel RPM display, and 2/5/8 hour RPM history remain available. The expanded widget shows separate CPU and GPU RPM cards, with a selector for both fans or either fan individually. History uses actual observed RPM readings only.
+The [OrnelasD-Rogers `acer-nitro-ec` driver](https://github.com/OrnelasD-Rogers/acer-nitro-ec) lists AN515-44 and exposes read-only `fan1_input` and `fan2_input`, but it also exposes writable `pwm1`, `pwm2`, and fan-mode controls. This project does not install or rely on it. The optional service uses the verified EC offsets directly and exposes no fan controls.
 
 ## License
 

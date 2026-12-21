@@ -12,6 +12,11 @@ class SensorUnavailable(Exception):
     """Raised when a sensor backend cannot provide a reading."""
 
 
+def read_text(path):
+    with open(path, encoding="ascii") as stream:
+        return stream.read().strip()
+
+
 def decode_fan_rpm(data, low_offset, high_offset):
     """Decode the verified Acer EC layout (low byte at low_offset)."""
     if len(data) < 256:
@@ -41,19 +46,19 @@ def read_hwmon(root="/sys/class/hwmon"):
     fans, temps = {}, {}
     for directory in sorted(glob.glob(os.path.join(root, "hwmon*"))):
         try:
-            chip = open(os.path.join(directory, "name"), encoding="ascii").read().strip()
+            chip = read_text(os.path.join(directory, "name"))
         except OSError:
             chip = os.path.basename(directory)
         for path in glob.glob(os.path.join(directory, "fan*_input")):
             try:
-                value = int(open(path, encoding="ascii").read().strip())
+                value = int(read_text(path))
                 if 0 <= value <= 100000:
                     fans[f"{chip} / {os.path.basename(path)[:-6]}"] = value
             except (OSError, ValueError):
                 continue
         for path in glob.glob(os.path.join(directory, "temp*_input")):
             try:
-                milli = int(open(path, encoding="ascii").read().strip())
+                milli = int(read_text(path))
                 if -100000 <= milli <= 200000:
                     temps[f"{chip} / {os.path.basename(path)[:-6]}"] = milli / 1000
             except (OSError, ValueError):

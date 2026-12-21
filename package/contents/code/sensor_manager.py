@@ -1,6 +1,7 @@
 """Merge real sensor sources into a small JSON protocol for the plasmoid."""
 
 import json
+import math
 import os
 import time
 
@@ -18,7 +19,8 @@ def read_published_ec(path=EC_SERVICE_PATH, now=None):
         with open(path, encoding="utf-8") as stream:
             payload = json.load(stream)
         timestamp = float(payload["timestamp"])
-        if (time.time() if now is None else now) - timestamp > EC_SERVICE_MAX_AGE:
+        age = (time.time() if now is None else now) - timestamp
+        if not math.isfinite(age) or age < -5 or age > EC_SERVICE_MAX_AGE:
             return {}, "Acer EC reader data is stale"
         if payload.get("error"):
             return {}, "Acer EC reader: " + str(payload["error"])
@@ -36,7 +38,10 @@ def read_published_ec(path=EC_SERVICE_PATH, now=None):
 def collect(ec_service_reader=read_published_ec, ec_reader=read_acer_ec,
             hwmon_reader=read_hwmon, sensors_reader=read_lm_sensors):
     fans, temperatures, sources, errors = {}, {}, [], []
-    service_fans, service_error = ec_service_reader()
+    try:
+        service_fans, service_error = ec_service_reader()
+    except (OSError, ValueError, TypeError) as exc:
+        service_fans, service_error = {}, "Acer EC reader unavailable: " + str(exc)
     try:
         if service_fans:
             fans.update(service_fans)

@@ -1,6 +1,7 @@
 [Unit]
 Description=Read-only Acer Nitro EC fan RPM publisher
 Documentation=https://github.com/sexol123/acer-nitro-fan-monitor-plasmoid
+Wants=systemd-modules-load.service sys-kernel-debug.mount
 After=systemd-modules-load.service sys-kernel-debug.mount
 ConditionPathExists=/sys/kernel/debug/ec/ec0/io
 
@@ -21,7 +22,10 @@ ProtectKernelModules=yes
 ProtectControlGroups=yes
 PrivateTmp=yes
 PrivateDevices=yes
+ReadWritePaths=/run/acer-nitro-fan-monitor
 RestrictSUIDSGID=yes
+RestrictRealtime=yes
+RestrictNamespaces=yes
 LockPersonality=yes
 MemoryDenyWriteExecute=yes
 RestrictAddressFamilies=AF_UNIX

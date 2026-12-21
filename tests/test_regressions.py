@@ -19,6 +19,7 @@ CONFIG = (ROOT / "package/contents/config/main.xml").read_text(encoding="utf-8")
 META = json.loads((ROOT / "package/metadata.json").read_text(encoding="utf-8"))
 SERVICE = (ROOT / "system/acer-nitro-ec-reader.service").read_text(encoding="utf-8")
 SERVICE_INSTALLER = (ROOT / "system/install-readonly-ec-reader.sh").read_text(encoding="utf-8")
+SERVICE_REMOVER = (ROOT / "system/remove-readonly-ec-reader.sh").read_text(encoding="utf-8")
 
 FAN_RE = re.compile(r"^(.+?):\s*(\d+)\s*RPM\b", re.I)
 TEMP_RE = re.compile(r"^(.+?):\s*\+?(-?\d+(?:\.\d+)?)\s*°C\b", re.I)
@@ -192,6 +193,7 @@ class AcerEcBackendTests(unittest.TestCase):
 
     def test_sensor_manager_keeps_available_temperatures_without_ec(self):
         result = collect(
+            ec_service_reader=lambda: ({}, ""),
             ec_reader=lambda: (_ for _ in ()).throw(SensorUnavailable("denied")),
             hwmon_reader=lambda: ({}, {"k10temp / temp1": 56.0}),
             sensors_reader=lambda: ({}, {}),
@@ -250,6 +252,14 @@ class AcerEcBackendTests(unittest.TestCase):
     def test_service_exec_path_matches_installer_destination(self):
         self.assertIn("/usr/libexec/acer-nitro-fan-monitor/ec-publisher.py", SERVICE)
         self.assertIn("/usr/libexec/acer-nitro-fan-monitor/ec-publisher.py", SERVICE_INSTALLER)
+        self.assertIn("systemctl restart acer-nitro-ec-reader.service", SERVICE_INSTALLER)
+
+    def test_service_boot_config_keeps_ec_writes_disabled(self):
+        self.assertEqual((ROOT / "system/acer-nitro-ec-reader.modprobe").read_text().strip(),
+                         "options ec_sys write_support=0")
+        self.assertIn("acer-nitro-ec-reader.modules", SERVICE_INSTALLER)
+        self.assertIn("acer-nitro-ec-reader.modprobe", SERVICE_INSTALLER)
+        self.assertIn("acer-nitro-ec-reader.conf", SERVICE_REMOVER)
 
     def test_cpu_and_gpu_fans_have_separate_selectable_readouts(self):
         self.assertIn('model: fanDisplayMode === 0 ? ["CPU", "GPU"]', MAIN)
