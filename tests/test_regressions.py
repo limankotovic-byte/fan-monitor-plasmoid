@@ -178,8 +178,8 @@ class CompactUiRegressionTests(unittest.TestCase):
         compact_start = MAIN.index("compactRepresentation: Item")
         full_start = MAIN.index("// FULL REPRESENTATION", compact_start)
         compact = MAIN[compact_start:full_start]
-        self.assertIn("visible: compactMouseArea.containsMouse", compact)
-        self.assertIn("hoverEnabled: true", compact)
+        self.assertNotIn("compactMouseArea", compact)
+        self.assertNotIn("anchors.bottom: parent.bottom", compact)
         self.assertIn("function onColorAccentCyanChanged()", MAIN)
         self.assertIn("function onColorAccentPurpleChanged()", MAIN)
         self.assertIn("function onColorAccentPinkChanged()", MAIN)

@@ -255,25 +255,9 @@ PlasmoidItem {
         }
 
         MouseArea {
-            id: compactMouseArea
             anchors.fill: parent
-            hoverEnabled: true
             onClicked: root.expanded = !root.expanded
             cursorShape: Qt.PointingHandCursor
-        }
-
-        Rectangle {
-            anchors.left: parent.left
-            anchors.right: parent.right
-            anchors.bottom: parent.bottom
-            height: 2
-            z: 2
-            visible: compactMouseArea.containsMouse
-            gradient: Gradient {
-                GradientStop { position: 0.0; color: colorAccentCyan }
-                GradientStop { position: 0.5; color: colorAccentPurple }
-                GradientStop { position: 1.0; color: colorAccentPink }
-            }
         }
 
         Connections {
