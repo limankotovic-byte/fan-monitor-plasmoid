@@ -18,8 +18,8 @@ PlasmoidItem {
     // CONSTANTS
     // ==========================================
     readonly property int kMaxRpmScale: 5000          // Y-axis max for chart
-    readonly property int kAnimationFpsInterval: 100  // Animation timer interval (ms), ~10 FPS
-    readonly property int kMaxRpmForSpeedFactor: 4000 // RPM value mapped to max animation speed
+    readonly property int kAnimationFpsInterval: 33   // Smooth animation, about 30 FPS
+    readonly property int kFanRevolutionsPerIconTurn: 600 // Scale real RPM to visible icon turns
     readonly property int kIdleUpdateInterval: 30000  // Sensor poll interval when panel is closed
     readonly property int kChartRefreshInterval: 30000 // Chart horizontal-slide refresh (ms)
     readonly property int kHistoryBucketMs: 60000     // Store one graph bucket per minute
@@ -85,6 +85,12 @@ PlasmoidItem {
         if (fanDisplayMode === 1) return ["CPU"]
         if (fanDisplayMode === 2) return ["GPU"]
         return ["CPU", "GPU"]
+    }
+
+    function getIconRotationStep(rpm) {
+        if (rpm <= 0) return 0
+        let iconTurnsPerSecond = rpm / kFanRevolutionsPerIconTurn
+        return 360 * iconTurnsPerSecond * kAnimationFpsInterval / 1000
     }
 
     function getMaxFanSpeed() {
@@ -215,8 +221,7 @@ PlasmoidItem {
                     running: enableAnimation && parent.currentRpm > 0 && parent.visible
                     repeat: true
                     onTriggered: {
-                        let speedFactor = Math.min(1.0, parent.currentRpm / kMaxRpmForSpeedFactor)
-                        parent.rotation = (parent.rotation + 5 + (25 * speedFactor)) % 360
+                        parent.rotation = (parent.rotation + getIconRotationStep(parent.currentRpm)) % 360
                     }
                 }
             }
@@ -369,8 +374,7 @@ PlasmoidItem {
                         running: enableAnimation && parent.currentRpm > 0 && parent.visible
                         repeat: true
                         onTriggered: {
-                            let speedFactor = Math.min(1.0, parent.currentRpm / kMaxRpmForSpeedFactor)
-                            parent.rotation = (parent.rotation + 5 + (25 * speedFactor)) % 360
+                            parent.rotation = (parent.rotation + getIconRotationStep(parent.currentRpm)) % 360
                         }
                     }
                 }

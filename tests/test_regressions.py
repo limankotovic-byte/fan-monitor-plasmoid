@@ -186,6 +186,13 @@ class CompactUiRegressionTests(unittest.TestCase):
         self.assertIn("function onColorAccentPurpleChanged()", MAIN)
         self.assertIn("function onColorAccentPinkChanged()", MAIN)
 
+    def test_fan_icon_animation_tracks_measured_rpm(self):
+        self.assertIn("readonly property int kAnimationFpsInterval: 33", MAIN)
+        self.assertIn("readonly property int kFanRevolutionsPerIconTurn: 600", MAIN)
+        self.assertIn("let iconTurnsPerSecond = rpm / kFanRevolutionsPerIconTurn", MAIN)
+        self.assertEqual(MAIN.count("getIconRotationStep(parent.currentRpm)"), 2)
+        self.assertNotIn("kMaxRpmForSpeedFactor", MAIN)
+
     def test_compact_rpm_text_uses_same_gradient_palette_as_fan(self):
         compact = re.search(
             r"compactRepresentation: Item \{(.*?)// ==========================================\n    // FULL REPRESENTATION",
