@@ -168,8 +168,10 @@ class CompactUiRegressionTests(unittest.TestCase):
         self.assertIn('"Reading from " + sensorSources', status_row)
         self.assertIn("horizontalAlignment: Text.AlignLeft", status_row)
 
-    def test_cpu_gpu_plot_labels_have_left_inset(self):
-        self.assertIn("Layout.leftMargin: 12", MAIN)
+    def test_cpu_gpu_plot_labels_keep_original_left_alignment(self):
+        graph_start = MAIN.index("// MAIN CHART AREA")
+        graph_end = MAIN.index("// TIMERS", graph_start)
+        self.assertNotIn("Layout.leftMargin: 12", MAIN[graph_start:graph_end])
 
     def test_cpu_gpu_plot_labels_have_vertical_gap_before_graph(self):
         self.assertIn("Layout.bottomMargin: 8", MAIN)

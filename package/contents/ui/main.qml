@@ -718,7 +718,6 @@ PlasmoidItem {
                                                 font.pixelSize: 12
                                                 font.bold: true
                                                 Layout.fillWidth: true
-                                                Layout.leftMargin: 12
                                             }
                                             Text {
                                                 text: {
