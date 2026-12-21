@@ -841,6 +841,12 @@ PlasmoidItem {
                                 root.controlInteractionActive = pressed
                                 if (!pressed) root.requestControl("speed", "", "cpu", value)
                             }
+                            WheelHandler {
+                                onWheel: function(event) {
+                                    root.adjustManualFanSpeed("cpu", event.angleDelta.y > 0 ? 1 : -1)
+                                    event.accepted = true
+                                }
+                            }
                             background: Rectangle {
                                 x: cpuSpeedSlider.leftPadding
                                 y: cpuSpeedSlider.topPadding + cpuSpeedSlider.availableHeight / 2 - height / 2
@@ -881,6 +887,12 @@ PlasmoidItem {
                             onPressedChanged: {
                                 root.controlInteractionActive = pressed
                                 if (!pressed) root.requestControl("speed", "", "gpu", value)
+                            }
+                            WheelHandler {
+                                onWheel: function(event) {
+                                    root.adjustManualFanSpeed("gpu", event.angleDelta.y > 0 ? 1 : -1)
+                                    event.accepted = true
+                                }
                             }
                             background: Rectangle {
                                 x: gpuSpeedSlider.leftPadding
@@ -1272,6 +1284,17 @@ PlasmoidItem {
     property string fanControlError: ""
     property int cpuManualPercent: 20
     property int gpuManualPercent: 20
+
+    function adjustManualFanSpeed(fan, direction) {
+        if (fanControlMode !== "manual" || (direction !== -1 && direction !== 1)) return
+        let current = fan === "cpu" ? cpuManualPercent : gpuManualPercent
+        let next = Math.max(20, Math.min(100, current + direction * 5))
+        if (next === current) return
+        if (fan === "cpu") cpuManualPercent = next
+        else if (fan === "gpu") gpuManualPercent = next
+        else return
+        requestControl("speed", "", fan, next)
+    }
 
     function getFanTemperature(role) {
         let keys = Object.keys(tempData)

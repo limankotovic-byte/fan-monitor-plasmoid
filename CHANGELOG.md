@@ -1,5 +1,11 @@
 # Changelog
 
+## [2.1.1] - 2026-12-22
+
+- Documented that the advanced kernel driver source ships in the repository and is built/installed through DKMS by the provider installer.
+- Added missing-driver-source checks with actionable install guidance.
+- Added independent 5% mouse-wheel adjustments to CPU and GPU manual fan sliders.
+
 ## [2.1.0] - 2026-12-22
 
 - Added an install-time choice between the read-only RPM reader and an advanced hwmon driver/control service.

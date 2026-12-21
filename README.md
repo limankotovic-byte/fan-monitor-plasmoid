@@ -54,7 +54,7 @@ kpackagetool6 -t Plasma/Applet -i package
 Or install the included archive:
 
 ```sh
-kpackagetool6 -t Plasma/Applet -i acer-nitro-fan-monitor-2.1.0.plasmoid
+kpackagetool6 -t Plasma/Applet -i acer-nitro-fan-monitor-2.1.1.plasmoid
 ```
 
 The provider-selection installer can install/upgrade the widget and set up one sensor provider in one step. Run it as your desktop user, without `sudo`:
@@ -75,7 +75,7 @@ Changing providers removes the other provider before installing the selected one
 Add **Acer Nitro Fan Monitor Plasmoid** from Plasma’s widget browser. When replacing an existing version, upgrade it with:
 
 ```sh
-kpackagetool6 -t Plasma/Applet -u acer-nitro-fan-monitor-2.1.0.plasmoid
+kpackagetool6 -t Plasma/Applet -u acer-nitro-fan-monitor-2.1.1.plasmoid
 ```
 
 Plasma can keep an already loaded QML instance after an upgrade. Restart the shell or remove and add the widget again to load the updated files. From a terminal, `plasmashell --replace` restarts the shell; the panel may briefly disappear while it reloads.
@@ -171,9 +171,9 @@ python3 package/contents/code/sensor_manager.py
 
 The [Totsamuychel `acer-nitro-control`](https://github.com/Totsamuychel/acer-nitro-control) project documents Factory/Auto (`pwm*_enable=2`), Turbo (`0`), Manual (`1`) and 20–100% sliders. Its [driver source](https://github.com/Totsamuychel/acer-nitro-control/blob/main/driver/acer-nitro-ec.c) has an AN515-44 map for the RPM, mode, speed, and temperature registers. This branch implements only the requested temperature/mode/manual-fan UI and does not include that project's RAM, process, GPU-load, launcher, or desktop application features.
 
-The included kernel module is an AN515-44-only adaptation of the upstream hwmon interface. Its PWM and mode files are root-writable, but the widget never writes sysfs directly. A separate root-owned service accepts only fixed mode names (`factory`, `smart`, `turbo`, `manual`) and CPU/GPU speed percentages from 20–100. The client can write no register addresses or arbitrary values. The EC mapping used for these additional controls is from the cited upstream driver source; fan RPM offsets remain the already verified `0x13`–`0x16` mapping.
+The kernel driver source is shipped in this repository at `advanced/driver/acer-nitro-ec-control.c`. The installer copies it into `/usr/src/acer-nitro-ec-control-1.0.0/`, then DKMS compiles and installs the module for the running kernel. It does not fetch or install a third-party driver at runtime. Run the installer from a complete Git checkout or source archive; the `.plasmoid` alone does not include system driver sources. The shipped module is an AN515-44-only adaptation of the upstream hwmon interface. Its PWM and mode files are root-writable, but the widget never writes sysfs directly. A separate root-owned service accepts only fixed mode names (`factory`, `smart`, `turbo`, `manual`) and CPU/GPU speed percentages from 20–100. The client can write no register addresses or arbitrary values. The EC mapping used for these additional controls is from the cited upstream driver source; fan RPM offsets remain the already verified `0x13`–`0x16` mapping.
 
-**Factory (Quiet)** returns both fans to the firmware auto curve. **TURBO** selects the driver's full-speed mode. **Manual** enables independent CPU/GPU sliders, clamped to 20–100%. **Smart Autofan** follows the source project's 72°C warning and 82°C turbo thresholds: under 72°C it returns that fan to firmware auto, between 72°C and 82°C it uses a linear manual speed from 20% to 100%, and at/above 82°C it selects Turbo. If a temperature read fails, that fan returns to firmware auto. Smart mode is managed by the root service and stops when Factory/Turbo/Manual is selected.
+**Factory (Quiet)** returns both fans to the firmware auto curve. **TURBO** selects the driver's full-speed mode. **Manual** enables independent CPU/GPU sliders, clamped to 20–100%; scrolling over either slider changes that fan by 5 percentage points. **Smart Autofan** follows the source project's 72°C warning and 82°C turbo thresholds: under 72°C it returns that fan to firmware auto, between 72°C and 82°C it uses a linear manual speed from 20% to 100%, and at/above 82°C it selects Turbo. If a temperature read fails, that fan returns to firmware auto. Smart mode is managed by the root service and stops when Factory/Turbo/Manual is selected.
 
 The temperature panel shows CPU, GPU and EC system channels where available. In the cited AN515-44 map the system channel and CPU channel both use `0xB0`; the system reading can therefore duplicate the CPU reading and is labelled **Motherboard (EC)** only to match the supplied UI reference. Temperature colors and mode accents follow the selected widget theme.
 

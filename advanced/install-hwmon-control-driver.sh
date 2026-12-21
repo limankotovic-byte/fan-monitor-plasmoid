@@ -21,6 +21,14 @@ package=acer-nitro-ec-control
 version=1.0.0
 source_dir=/usr/src/$package-$version
 
+for source_file in acer-nitro-ec-control.c Makefile dkms.conf; do
+    if [ ! -r "$driver_dir/$source_file" ]; then
+        echo "Bundled driver source is missing: $driver_dir/$source_file" >&2
+        echo "Run this installer from a complete project checkout or source archive." >&2
+        exit 1
+    fi
+done
+
 if [ ! -e "$kernel_build/Makefile" ]; then
     echo "Kernel headers are missing: $kernel_build" >&2
     echo "Install headers matching the running kernel ($kernel), then retry." >&2

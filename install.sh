@@ -2,7 +2,7 @@
 set -eu
 
 script_dir=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
-archive=$script_dir/acer-nitro-fan-monitor-2.1.0.plasmoid
+archive=$script_dir/acer-nitro-fan-monitor-2.1.1.plasmoid
 provider=${1:-}
 
 if [ "$(id -u)" -eq 0 ]; then

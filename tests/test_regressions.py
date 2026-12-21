@@ -311,7 +311,7 @@ class PackageSanityTests(unittest.TestCase):
         self.assertIn("Layout.maximumWidth: 230", config_ui)
 
     def test_metadata_version(self):
-        self.assertEqual(META["KPlugin"]["Version"], "2.1.0")
+        self.assertEqual(META["KPlugin"]["Version"], "2.1.1")
         self.assertEqual(META["KPlugin"]["Id"], "com.sexol123.acernitrofanmonitor")
 
     def test_config_xml_is_well_formed(self):
@@ -340,6 +340,18 @@ class AcerEcBackendTests(unittest.TestCase):
         installer = (ROOT / "install.sh").read_text(encoding="utf-8")
         self.assertIn("--service", installer)
         self.assertIn("--advanced-driver", installer)
+
+    def test_advanced_installer_uses_driver_source_bundled_in_project(self):
+        installer = (ROOT / "advanced/install-hwmon-control-driver.sh").read_text()
+        self.assertIn('driver_dir=$script_dir/driver', installer)
+        self.assertIn('install -o root -g root -m 0644 "$driver_dir/acer-nitro-ec-control.c"', installer)
+        self.assertIn("complete project checkout or source archive", installer)
+
+    def test_manual_fan_sliders_support_independent_wheel_adjustment(self):
+        self.assertIn('adjustManualFanSpeed("cpu", event.angleDelta.y > 0 ? 1 : -1)', MAIN)
+        self.assertIn('adjustManualFanSpeed("gpu", event.angleDelta.y > 0 ? 1 : -1)', MAIN)
+        self.assertIn('current + direction * 5', MAIN)
+        self.assertIn('fanControlMode !== "manual"', MAIN)
         driver_installer = (ROOT / "advanced/install-hwmon-control-driver.sh").read_text(encoding="utf-8")
         self.assertIn('/lib/modules/$kernel/build', driver_installer)
         self.assertIn('dkms build', driver_installer)
