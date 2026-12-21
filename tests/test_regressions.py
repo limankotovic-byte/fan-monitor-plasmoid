@@ -145,6 +145,10 @@ class CompactUiRegressionTests(unittest.TestCase):
         self.assertGreaterEqual(MAIN.count("popup.background: Rectangle"), 2)
         self.assertGreaterEqual(MAIN.count("border.color: root.colorAccentPurple"), 4)
 
+    def test_refresh_icon_and_graph_grid_follow_selected_theme(self):
+        self.assertIn("icon.color: root.colorAccentCyan", MAIN)
+        self.assertIn("colorAccentPurple.b, 0.36)", MAIN)
+
     def test_sensor_status_is_outside_graph_card(self):
         graph_start = MAIN.index("// MAIN CHART AREA")
         x_axis_pos = MAIN.index("// X-AXIS TIME LABELS", graph_start)

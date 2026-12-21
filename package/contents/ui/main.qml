@@ -464,6 +464,7 @@ PlasmoidItem {
                 PlasmaComponents3.Button {
                     text: "Refresh"
                     icon.name: "view-refresh"
+                    icon.color: root.colorAccentCyan
                     onClicked: {
                         chartNow = Date.now()
                         updateSensorData()
@@ -699,7 +700,7 @@ PlasmoidItem {
                                                 onPaint: {
                                                     let ctx = getContext("2d")
                                                     ctx.clearRect(0, 0, width, height)
-                                                    ctx.strokeStyle = Qt.rgba(colorAccentPurple.r, colorAccentPurple.g, colorAccentPurple.b, 0.2)
+                                                    ctx.strokeStyle = Qt.rgba(colorAccentPurple.r, colorAccentPurple.g, colorAccentPurple.b, 0.36)
                                                     ctx.lineWidth = 1
                                                     for (let i = 0; i <= kYAxisSteps; i++) {
                                                         let y = (height / kYAxisSteps) * i

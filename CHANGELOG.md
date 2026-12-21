@@ -43,3 +43,4 @@
 - Added an Acer Nitro red theme while preserving the three original themes.
 - Added a graphite and NVIDIA green theme as another independent appearance option.
 - Mapped verified Acer Nitro EC hwmon fan channels to CPU/GPU and suppressed redundant debugfs permission errors when those RPM readings are available.
+- Applied the selected theme accent to the refresh icon and increased themed graph grid contrast.
