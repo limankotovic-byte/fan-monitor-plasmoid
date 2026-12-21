@@ -801,7 +801,6 @@ PlasmoidItem {
                         }
                     }
                 }
-            }
 
             PlasmaComponents3.Label {
                 text: lastError
@@ -813,6 +812,7 @@ PlasmoidItem {
                 Layout.preferredHeight: implicitHeight
                 wrapMode: Text.WordWrap
             }
+        }
         }
 
         Connections {

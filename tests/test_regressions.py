@@ -133,9 +133,12 @@ class CompactUiRegressionTests(unittest.TestCase):
         self.assertGreaterEqual(MAIN.count("border.color: root.colorAccentPurple"), 4)
 
     def test_sensor_status_is_outside_graph_card(self):
-        status_pos = MAIN.index("text: lastError\n                      ? lastError")
-        chart_end = MAIN.index("PlasmaComponents3.Label {", MAIN.index("// MAIN CHART AREA"))
-        self.assertGreater(status_pos, chart_end)
+        graph_start = MAIN.index("// MAIN CHART AREA")
+        x_axis_pos = MAIN.index("// X-AXIS TIME LABELS", graph_start)
+        status_pos = MAIN.index("PlasmaComponents3.Label {", x_axis_pos)
+        theme_connection_pos = MAIN.index("Connections {", status_pos)
+        self.assertGreater(status_pos, x_axis_pos)
+        self.assertLess(status_pos, theme_connection_pos)
 
     def test_compact_rpm_text_uses_same_gradient_palette_as_fan(self):
         compact = re.search(
