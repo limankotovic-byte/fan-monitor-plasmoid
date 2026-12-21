@@ -19,7 +19,8 @@ PlasmoidItem {
     // ==========================================
     readonly property int kMaxRpmScale: 5000          // Y-axis max for chart
     readonly property int kAnimationFpsInterval: 33   // Smooth animation, about 30 FPS
-    readonly property int kFanRevolutionsPerIconTurn: 600 // Scale real RPM to visible icon turns
+    readonly property int kLowAnimationMaxRpm: 1800
+    readonly property int kMediumAnimationMaxRpm: 3000
     readonly property int kIdleUpdateInterval: 30000  // Sensor poll interval when panel is closed
     readonly property int kChartRefreshInterval: 30000 // Chart horizontal-slide refresh (ms)
     readonly property int kHistoryBucketMs: 60000     // Store one graph bucket per minute
@@ -41,6 +42,10 @@ PlasmoidItem {
                                   ? plasmoid.configuration.fanSeparator : " / "
     property int cpuFanIconSide: plasmoid.configuration.cpuFanIconSide || 0
     property int gpuFanIconSide: plasmoid.configuration.gpuFanIconSide || 0
+    property string cpuFanIconColor: plasmoid.configuration.cpuFanIconColor || ""
+    property string gpuFanIconColor: plasmoid.configuration.gpuFanIconColor || ""
+    property string cpuFanTextColor: plasmoid.configuration.cpuFanTextColor || ""
+    property string gpuFanTextColor: plasmoid.configuration.gpuFanTextColor || ""
     property string fanSpeedUnit: plasmoid.configuration.fanSpeedUnit || "RPM"
     property int warningThreshold: plasmoid.configuration.warningThreshold || 3000
     property int criticalThreshold: plasmoid.configuration.criticalThreshold || 4000
@@ -93,8 +98,23 @@ PlasmoidItem {
 
     function getIconRotationStep(rpm) {
         if (rpm <= 0) return 0
-        let iconTurnsPerSecond = rpm / kFanRevolutionsPerIconTurn
+        // Three slow visual stages make differences between operating ranges
+        // readable instead of attempting to draw the physical fan RPM literally.
+        let iconTurnsPerSecond = rpm <= kLowAnimationMaxRpm ? 0.35
+                                 : (rpm <= kMediumAnimationMaxRpm ? 0.65 : 1.0)
         return 360 * iconTurnsPerSecond * kAnimationFpsInterval / 1000
+    }
+
+    function getFanIconColor(role) {
+        let override = role === "CPU" ? cpuFanIconColor : gpuFanIconColor
+        if (/^#[0-9a-fA-F]{6}$/.test(override)) return override
+        return role === "CPU" ? colorAccentCyan : colorAccentPink
+    }
+
+    function getFanTextColor(role) {
+        let override = role === "CPU" ? cpuFanTextColor : gpuFanTextColor
+        if (/^#[0-9a-fA-F]{6}$/.test(override)) return override
+        return role === "CPU" ? colorAccentCyan : colorAccentPink
     }
 
     function getMaxFanSpeed() {
@@ -219,8 +239,7 @@ PlasmoidItem {
                                 onPaint: {
                                     let ctx = getContext("2d")
                                     ctx.clearRect(0, 0, width, height)
-                                    let fanColor = modelData === "CPU" ? colorAccentCyan : colorAccentPink
-                                    ctx.fillStyle = fanColor.toString()
+                                    ctx.fillStyle = root.getFanIconColor(modelData).toString()
                                     let cx = width / 2
                                     let cy = height / 2
                                     let r = width / 2
@@ -255,7 +274,7 @@ PlasmoidItem {
                                 let rpm = root.getFanRpmForRole(modelData)
                                 return rpm < 0 ? "---" : Math.round(rpm).toString()
                             }
-                            color: modelData === "CPU" ? root.colorAccentCyan : root.colorAccentPink
+                            color: root.getFanTextColor(modelData)
                             font.pixelSize: 14
                             font.bold: true
                             verticalAlignment: Text.AlignVCenter
@@ -268,6 +287,8 @@ PlasmoidItem {
                         function onColorAccentCyanChanged() { compactFanCanvas.requestPaint() }
                         function onColorAccentPinkChanged() { compactFanCanvas.requestPaint() }
                         function onColorBgEndChanged() { compactFanCanvas.requestPaint() }
+                        function onCpuFanIconColorChanged() { compactFanCanvas.requestPaint() }
+                        function onGpuFanIconColorChanged() { compactFanCanvas.requestPaint() }
                     }
                 }
             }
@@ -286,6 +307,8 @@ PlasmoidItem {
             function onColorAccentPurpleChanged() { compactView.repaintFanIcons() }
             function onColorAccentPinkChanged() { compactView.repaintFanIcons() }
             function onColorBgEndChanged() { compactView.repaintFanIcons() }
+            function onCpuFanIconColorChanged() { compactView.repaintFanIcons() }
+            function onGpuFanIconColorChanged() { compactView.repaintFanIcons() }
         }
     }
 
@@ -329,74 +352,6 @@ PlasmoidItem {
             RowLayout {
                 Layout.fillWidth: true
                 spacing: 12
-
-                Item {
-                    Layout.minimumWidth: fanDisplayMode === 0 ? 40 : 32
-                    Layout.preferredWidth: fanDisplayMode === 0 ? 40 : 32
-                    height: 32
-
-                    Row {
-                        anchors.centerIn: parent
-                        spacing: fanDisplayMode === 0 ? 4 : 0
-
-                        Repeater {
-                            id: fullFanRepeater
-                            model: root.getSelectedFanRoles()
-
-                            delegate: Item {
-                                required property string modelData
-                                property real currentRpm: root.getFanRpmForRole(modelData)
-                                property alias fanCanvas: fullFanCanvas
-                                width: fanDisplayMode === 0 ? 18 : 32
-                                height: width
-
-                                Canvas {
-                                    id: fullFanCanvas
-                                    anchors.fill: parent
-                                    renderStrategy: Canvas.Cooperative
-                                    onPaint: {
-                                        let ctx = getContext("2d")
-                                        ctx.clearRect(0, 0, width, height)
-                                        ctx.fillStyle = (modelData === "CPU" ? colorAccentCyan : colorAccentPink).toString()
-                                        let cx = width / 2
-                                        let cy = height / 2
-                                        let r = width / 2
-                                        for (let i = 0; i < 5; i++) {
-                                            let a1 = i * (Math.PI * 2 / 5)
-                                            let a2 = a1 + (Math.PI * 2 / 9)
-                                            ctx.beginPath()
-                                            ctx.moveTo(cx, cy)
-                                            ctx.arc(cx, cy, r, a1, a2)
-                                            ctx.lineTo(cx, cy)
-                                            ctx.fill()
-                                        }
-                                        ctx.beginPath()
-                                        ctx.arc(cx, cy, r * 0.2, 0, 2 * Math.PI)
-                                        ctx.fillStyle = colorBgEnd.toString()
-                                        ctx.fill()
-                                    }
-                                }
-
-                                Timer {
-                                    interval: kAnimationFpsInterval
-                                    running: enableAnimation && parent.currentRpm > 0 && parent.visible
-                                    repeat: true
-                                    onTriggered: {
-                                        parent.rotation = (parent.rotation + getIconRotationStep(parent.currentRpm)) % 360
-                                    }
-                                }
-
-                                Connections {
-                                    target: root
-                                    function onThemeIndexChanged() { fullFanCanvas.requestPaint() }
-                                    function onColorAccentCyanChanged() { fullFanCanvas.requestPaint() }
-                                    function onColorAccentPinkChanged() { fullFanCanvas.requestPaint() }
-                                    function onColorBgEndChanged() { fullFanCanvas.requestPaint() }
-                                }
-                            }
-                        }
-                    }
-                }
 
                 Text {
                     text: "Acer Nitro Fan Monitor"
@@ -638,18 +593,77 @@ PlasmoidItem {
                             anchors.rightMargin: 12
                             Text {
                                 text: modelData + " fan"
-                                color: colorTextMuted
+                                color: root.getFanTextColor(modelData)
                                 font.pixelSize: 13
                                 Layout.fillWidth: true
                             }
-                            Text {
-                                text: {
-                                    let rpm = getFanRpmForRole(modelData)
-                                    return rpm < 0 ? "--- RPM" : rpm + " RPM"
+                            RowLayout {
+                                spacing: 5
+                                layoutDirection: root.isFanIconOnLeft(modelData) ? Qt.LeftToRight : Qt.RightToLeft
+
+                                Item {
+                                    Layout.preferredWidth: 18
+                                    Layout.preferredHeight: 18
+                                    implicitWidth: 18
+                                    implicitHeight: 18
+                                    property real currentRpm: root.getFanRpmForRole(modelData)
+
+                                    Canvas {
+                                        id: cardFanCanvas
+                                        anchors.fill: parent
+                                        renderStrategy: Canvas.Cooperative
+                                        onPaint: {
+                                            let ctx = getContext("2d")
+                                            ctx.clearRect(0, 0, width, height)
+                                            ctx.fillStyle = root.getFanIconColor(modelData).toString()
+                                            let cx = width / 2
+                                            let cy = height / 2
+                                            let r = width / 2
+                                            for (let i = 0; i < 5; i++) {
+                                                let a1 = i * (Math.PI * 2 / 5)
+                                                let a2 = a1 + (Math.PI * 2 / 9)
+                                                ctx.beginPath()
+                                                ctx.moveTo(cx, cy)
+                                                ctx.arc(cx, cy, r, a1, a2)
+                                                ctx.lineTo(cx, cy)
+                                                ctx.fill()
+                                            }
+                                            ctx.beginPath()
+                                            ctx.arc(cx, cy, r * 0.2, 0, 2 * Math.PI)
+                                            ctx.fillStyle = root.colorBgEnd.toString()
+                                            ctx.fill()
+                                        }
+                                    }
+
+                                    Timer {
+                                        interval: kAnimationFpsInterval
+                                        running: enableAnimation && parent.currentRpm > 0 && parent.visible
+                                        repeat: true
+                                        onTriggered: {
+                                            parent.rotation = (parent.rotation + getIconRotationStep(parent.currentRpm)) % 360
+                                        }
+                                    }
+
+                                    Connections {
+                                        target: root
+                                        function onThemeIndexChanged() { cardFanCanvas.requestPaint() }
+                                        function onColorAccentCyanChanged() { cardFanCanvas.requestPaint() }
+                                        function onColorAccentPinkChanged() { cardFanCanvas.requestPaint() }
+                                        function onColorBgEndChanged() { cardFanCanvas.requestPaint() }
+                                        function onCpuFanIconColorChanged() { cardFanCanvas.requestPaint() }
+                                        function onGpuFanIconColorChanged() { cardFanCanvas.requestPaint() }
+                                    }
                                 }
-                                color: colorAccentCyan
-                                font.pixelSize: 15
-                                font.bold: true
+
+                                Text {
+                                    text: {
+                                        let rpm = root.getFanRpmForRole(modelData)
+                                        return rpm < 0 ? "--- RPM" : rpm + " RPM"
+                                    }
+                                    color: root.getFanTextColor(modelData)
+                                    font.pixelSize: 15
+                                    font.bold: true
+                                }
                             }
                         }
                     }
@@ -702,7 +716,7 @@ PlasmoidItem {
                                             Layout.bottomMargin: 8
                                             Text {
                                                 text: modelData + " fan"
-                                                color: modelData === "CPU" ? colorAccentCyan : colorAccentPink
+                                                color: root.getFanTextColor(modelData)
                                                 font.pixelSize: 12
                                                 font.bold: true
                                                 Layout.fillWidth: true
@@ -712,7 +726,7 @@ PlasmoidItem {
                                                     let rpm = getFanRpmForRole(modelData)
                                                     return rpm < 0 ? "--- RPM" : rpm + " RPM"
                                                 }
-                                                color: modelData === "CPU" ? colorAccentCyan : colorAccentPink
+                                                color: root.getFanTextColor(modelData)
                                                 font.pixelSize: 12
                                                 font.bold: true
                                             }
@@ -770,7 +784,7 @@ PlasmoidItem {
                                                     }
 
                                                     let field = modelData === "CPU" ? "cpu" : "gpu"
-                                                    let seriesColor = modelData === "CPU" ? colorAccentCyan : colorAccentPink
+                                                    let seriesColor = root.getFanIconColor(modelData)
                                                     let now = chartNow
                                                     let rangeMs = timeRange * 3600 * 1000
                                                     let segmentOpen = false
@@ -871,6 +885,8 @@ PlasmoidItem {
             function onColorAccentPinkChanged() {
                 fullView.requestGraphPaint()
             }
+            function onCpuFanIconColorChanged() { fullView.requestGraphPaint() }
+            function onGpuFanIconColorChanged() { fullView.requestGraphPaint() }
         }
 
     // ==========================================

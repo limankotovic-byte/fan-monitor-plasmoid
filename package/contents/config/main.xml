@@ -37,6 +37,26 @@
             <label>GPU Fan Icon Side</label>
             <default>0</default>
         </entry>
+
+        <entry name="cpuFanIconColor" type="string">
+            <label>CPU Fan Icon Color</label>
+            <default></default>
+        </entry>
+
+        <entry name="gpuFanIconColor" type="string">
+            <label>GPU Fan Icon Color</label>
+            <default></default>
+        </entry>
+
+        <entry name="cpuFanTextColor" type="string">
+            <label>CPU Fan Text Color</label>
+            <default></default>
+        </entry>
+
+        <entry name="gpuFanTextColor" type="string">
+            <label>GPU Fan Text Color</label>
+            <default></default>
+        </entry>
         
         <entry name="fanSpeedUnit" type="string">
             <label>Fan Speed Unit</label>

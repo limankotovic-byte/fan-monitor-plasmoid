@@ -14,6 +14,10 @@ KCM.SimpleKCM {
     property alias cfg_fanSeparator: fanSeparatorField.text
     property alias cfg_cpuFanIconSide: cpuFanIconSideCombo.currentIndex
     property alias cfg_gpuFanIconSide: gpuFanIconSideCombo.currentIndex
+    property alias cfg_cpuFanIconColor: cpuFanIconColorField.text
+    property alias cfg_gpuFanIconColor: gpuFanIconColorField.text
+    property alias cfg_cpuFanTextColor: cpuFanTextColorField.text
+    property alias cfg_gpuFanTextColor: gpuFanTextColorField.text
     property alias cfg_fanSpeedUnit: fanSpeedUnitField.text
     property alias cfg_warningThreshold: warningThresholdSpinBox.value
     property alias cfg_criticalThreshold: criticalThresholdSpinBox.value
@@ -81,16 +85,56 @@ KCM.SimpleKCM {
 
         QQC2.ComboBox {
             id: cpuFanIconSideCombo
-            Kirigami.FormData.label: "CPU fan icon:"
+            Kirigami.FormData.label: "CPU icon side of RPM:"
             model: ["Left of RPM", "Right of RPM"]
             currentIndex: cfg_cpuFanIconSide
         }
 
         QQC2.ComboBox {
             id: gpuFanIconSideCombo
-            Kirigami.FormData.label: "GPU fan icon:"
+            Kirigami.FormData.label: "GPU icon side of RPM:"
             model: ["Left of RPM", "Right of RPM"]
             currentIndex: cfg_gpuFanIconSide
+        }
+
+        Kirigami.Separator {
+            Kirigami.FormData.label: "Fan Colors"
+            Kirigami.FormData.isSection: true
+        }
+
+        QQC2.TextField {
+            id: cpuFanIconColorField
+            Kirigami.FormData.label: "CPU fan icon color:"
+            placeholderText: "#RRGGBB (blank uses theme)"
+            maximumLength: 7
+        }
+
+        QQC2.TextField {
+            id: cpuFanTextColorField
+            Kirigami.FormData.label: "CPU RPM text color:"
+            placeholderText: "#RRGGBB (blank uses theme)"
+            maximumLength: 7
+        }
+
+        QQC2.TextField {
+            id: gpuFanIconColorField
+            Kirigami.FormData.label: "GPU fan icon color:"
+            placeholderText: "#RRGGBB (blank uses theme)"
+            maximumLength: 7
+        }
+
+        QQC2.TextField {
+            id: gpuFanTextColorField
+            Kirigami.FormData.label: "GPU RPM text color:"
+            placeholderText: "#RRGGBB (blank uses theme)"
+            maximumLength: 7
+        }
+
+        QQC2.Label {
+            text: "Use a six-digit hex color such as #76B900. Leave blank to use the selected theme."
+            wrapMode: Text.WordWrap
+            Layout.fillWidth: true
+            color: Kirigami.Theme.disabledTextColor
         }
 
         QQC2.CheckBox {
@@ -203,6 +247,13 @@ KCM.SimpleKCM {
             Kirigami.FormData.label: "Fan Animation:"
             text: "Enabled"
             checked: false
+        }
+
+        QQC2.Label {
+            text: "Three RPM speeds: low ≤1800, medium ≤3000, high >3000 RPM."
+            wrapMode: Text.WordWrap
+            Layout.fillWidth: true
+            color: Kirigami.Theme.disabledTextColor
         }
 
         // Information

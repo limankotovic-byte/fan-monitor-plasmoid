@@ -48,3 +48,4 @@
 - Updated the optional fan animation to run smoothly at about 30 FPS with rotation proportional to measured RPM.
 - Added separate CPU and GPU fan icons in the compact and expanded views; each selected fan animates from its own RPM.
 - Added a configurable compact RPM separator and independent left/right placement for each fan icon.
+- Moved the expanded CPU/GPU fan icons into their matching RPM cards, added separate icon/text color overrides, and slowed rotation into three RPM-based visual modes.

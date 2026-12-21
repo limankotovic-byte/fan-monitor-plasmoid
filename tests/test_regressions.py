@@ -188,16 +188,27 @@ class CompactUiRegressionTests(unittest.TestCase):
 
     def test_fan_icon_animation_tracks_measured_rpm(self):
         self.assertIn("readonly property int kAnimationFpsInterval: 33", MAIN)
-        self.assertIn("readonly property int kFanRevolutionsPerIconTurn: 600", MAIN)
-        self.assertIn("let iconTurnsPerSecond = rpm / kFanRevolutionsPerIconTurn", MAIN)
+        self.assertIn("readonly property int kLowAnimationMaxRpm: 1800", MAIN)
+        self.assertIn("readonly property int kMediumAnimationMaxRpm: 3000", MAIN)
+        self.assertIn("? 0.35", MAIN)
+        self.assertIn("? 0.65 : 1.0", MAIN)
         self.assertEqual(MAIN.count("getIconRotationStep(parent.currentRpm)"), 2)
-        self.assertNotIn("kMaxRpmForSpeedFactor", MAIN)
+        self.assertNotIn("kFanRevolutionsPerIconTurn", MAIN)
 
     def test_selected_fan_icons_animate_from_independent_rpm_values(self):
         self.assertIn("id: compactFanRepeater", MAIN)
-        self.assertIn("id: fullFanRepeater", MAIN)
+        self.assertIn("id: cardFanCanvas", MAIN)
         self.assertEqual(MAIN.count("property real currentRpm: root.getFanRpmForRole(modelData)"), 2)
         self.assertEqual(MAIN.count("getIconRotationStep(parent.currentRpm)"), 2)
+
+    def test_cpu_gpu_fan_and_text_colors_are_independently_configurable(self):
+        for key in ("cpuFanIconColor", "gpuFanIconColor", "cpuFanTextColor", "gpuFanTextColor"):
+            self.assertIn(f'name="{key}" type="string"', CONFIG)
+        self.assertIn("root.getFanIconColor(modelData)", MAIN)
+        self.assertIn("root.getFanTextColor(modelData)", MAIN)
+        self.assertIn("function getFanIconColor(role)", MAIN)
+        self.assertIn("function getFanTextColor(role)", MAIN)
+        self.assertIn('return role === "CPU" ? colorAccentCyan : colorAccentPink', MAIN)
 
     def test_compact_fan_groups_obey_separator_and_per_fan_icon_side(self):
         compact = re.search(
@@ -244,7 +255,8 @@ class GraphRegressionTests(unittest.TestCase):
         self.assertIn('gpu: getFanRpmForRole("GPU")', MAIN)
         self.assertIn('id: fanPlotRepeater', MAIN)
         self.assertIn('model: root.getSelectedFanRoles()', MAIN)
-        self.assertIn('modelData === "CPU" ? colorAccentCyan : colorAccentPink', MAIN)
+        self.assertIn('let seriesColor = root.getFanIconColor(modelData)', MAIN)
+        self.assertIn('color: root.getFanTextColor(modelData)', MAIN)
         self.assertNotIn('text: "Fan Speed Graph"', MAIN)
         self.assertIn('return rpm < 0 ? "--- RPM" : rpm + " RPM"', MAIN)
 
