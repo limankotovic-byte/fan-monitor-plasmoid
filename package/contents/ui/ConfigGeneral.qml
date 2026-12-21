@@ -78,7 +78,7 @@ KCM.SimpleKCM {
         QQC2.TextField {
             id: fanSeparatorField
             Kirigami.FormData.label: "Separator between RPMs:"
-            text: " / "
+            text: ""
             placeholderText: "Leave empty for no separator"
             maximumLength: 8
         }

@@ -279,6 +279,16 @@ class GraphRegressionTests(unittest.TestCase):
 
 
 class PackageSanityTests(unittest.TestCase):
+    def test_requested_visual_defaults(self):
+        entries = {entry.attrib["name"]: entry.findtext("{*}default")
+                   for entry in ET.parse(ROOT / "package/contents/config/main.xml").findall(".//{*}entry")}
+        self.assertEqual(entries["themeIndex"], "3")
+        self.assertEqual(entries["fanSeparator"], "")
+        self.assertEqual(entries["gpuFanIconSide"], "1")
+        self.assertIn('plasmoid.configuration.themeIndex : 3', MAIN)
+        self.assertIn('plasmoid.configuration.fanSeparator : ""', MAIN)
+        self.assertIn('plasmoid.configuration.gpuFanIconSide : 1', MAIN)
+
     def test_metadata_version(self):
         self.assertEqual(META["KPlugin"]["Version"], "2.0.0")
         self.assertEqual(META["KPlugin"]["Id"], "com.sexol123.acernitrofanmonitor")

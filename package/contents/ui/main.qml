@@ -37,9 +37,10 @@ PlasmoidItem {
     property int fanDisplayMode: plasmoid.configuration.fanDisplayMode !== undefined
                                  ? plasmoid.configuration.fanDisplayMode : 0
     property string fanSeparator: plasmoid.configuration.fanSeparator !== undefined
-                                  ? plasmoid.configuration.fanSeparator : " / "
+                                  ? plasmoid.configuration.fanSeparator : ""
     property int cpuFanIconSide: plasmoid.configuration.cpuFanIconSide || 0
-    property int gpuFanIconSide: plasmoid.configuration.gpuFanIconSide || 0
+    property int gpuFanIconSide: plasmoid.configuration.gpuFanIconSide !== undefined
+                                 ? plasmoid.configuration.gpuFanIconSide : 1
     property string cpuFanIconColor: plasmoid.configuration.cpuFanIconColor || ""
     property string gpuFanIconColor: plasmoid.configuration.gpuFanIconColor || ""
     property string cpuFanTextColor: plasmoid.configuration.cpuFanTextColor || ""
@@ -64,7 +65,7 @@ PlasmoidItem {
     property real chartNow: Date.now()
 
     property int timeRange: plasmoid.configuration.timeRange || 2  // in hours
-    property int themeIndex: plasmoid.configuration.themeIndex !== undefined ? plasmoid.configuration.themeIndex : 0
+    property int themeIndex: plasmoid.configuration.themeIndex !== undefined ? plasmoid.configuration.themeIndex : 3
     property bool enableAnimation: plasmoid.configuration.enableAnimation === true
     property var timeRangeOptions: [
         { "value": 2, "text": "2 hours", "points": 120 },
