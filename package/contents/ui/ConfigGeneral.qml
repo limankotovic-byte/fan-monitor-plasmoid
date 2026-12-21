@@ -170,7 +170,7 @@ KCM.SimpleKCM {
         QQC2.ComboBox {
             id: themeComboBox
             Kirigami.FormData.label: "Widget Theme:"
-            model: ["Utterly Sweet (Solid)", "Clean Window (Transparent)", "Utterly Sweet (Translucent)", "Acer Nitro (Red)"]
+            model: ["Utterly Sweet (Solid)", "Clean Window (Transparent)", "Utterly Sweet (Translucent)", "Acer Nitro (Red)", "NVIDIA (Green)"]
         }
 
         QQC2.CheckBox {

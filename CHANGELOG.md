@@ -41,3 +41,4 @@
 - Updated graph readout, tooltip, animation, and compact panel RPM display to follow Both / CPU / GPU selection.
 - Expanded the compact panel representation when both RPM values are selected.
 - Added an Acer Nitro red theme while preserving the three original themes.
+- Added a graphite and NVIDIA green theme as another independent appearance option.
