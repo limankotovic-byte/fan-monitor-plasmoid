@@ -159,10 +159,17 @@ class CompactUiRegressionTests(unittest.TestCase):
         self.assertIn("colorAccentPurple.b, 0.36)", MAIN)
 
     def test_sensor_status_is_aligned_under_connected_badge(self):
-        header = MAIN[MAIN.index("// HEADER"):MAIN.index("// CONTROLS")]
-        self.assertIn('"Reading from " + sensorSources', header)
-        self.assertIn("Layout.preferredWidth: 165", header)
-        self.assertNotIn('"Reading from " + sensorSources', MAIN[MAIN.index("// MAIN CHART AREA"):])
+        badge_pos = MAIN.index('text: hasData ? "Connected" : "No Data"')
+        status_row_pos = MAIN.index('Item { Layout.preferredWidth: 44 }')
+        controls_pos = MAIN.index("// CONTROLS", badge_pos)
+        self.assertGreater(status_row_pos, badge_pos)
+        self.assertLess(status_row_pos, controls_pos)
+        status_row = MAIN[status_row_pos:controls_pos]
+        self.assertIn('"Reading from " + sensorSources', status_row)
+        self.assertIn("horizontalAlignment: Text.AlignLeft", status_row)
+
+    def test_cpu_gpu_plot_labels_have_left_inset(self):
+        self.assertIn("Layout.leftMargin: 12", MAIN)
 
     def test_compact_logo_and_stripe_follow_theme_palette(self):
         self.assertIn("anchors.bottom: parent.bottom", MAIN)

@@ -398,7 +398,6 @@ PlasmoidItem {
                 }
 
                 ColumnLayout {
-                    spacing: 3
                     Layout.alignment: Qt.AlignRight | Qt.AlignVCenter
 
                     Rectangle {
@@ -421,18 +420,26 @@ PlasmoidItem {
                         }
                     }
 
-                    PlasmaComponents3.Label {
-                        text: lastError
-                              ? lastError
-                              : (sensorSources ? "Reading from " + sensorSources : "")
-                        color: lastError ? colorCritical : colorTextMuted
-                        visible: lastError !== "" || sensorSources !== ""
-                        Layout.preferredWidth: 165
-                        horizontalAlignment: Text.AlignRight
-                        wrapMode: Text.WordWrap
-                        maximumLineCount: 2
-                        elide: Text.ElideRight
-                    }
+                }
+            }
+
+            RowLayout {
+                visible: lastError !== "" || sensorSources !== ""
+                Layout.fillWidth: true
+                spacing: 0
+
+                Item { Layout.preferredWidth: 44 }
+
+                PlasmaComponents3.Label {
+                    text: lastError
+                          ? lastError
+                          : "Reading from " + sensorSources
+                    color: lastError ? colorCritical : colorTextMuted
+                    Layout.fillWidth: true
+                    horizontalAlignment: Text.AlignLeft
+                    wrapMode: Text.WordWrap
+                    maximumLineCount: 2
+                    elide: Text.ElideRight
                 }
             }
 
@@ -723,6 +730,7 @@ PlasmoidItem {
                                                 font.pixelSize: 12
                                                 font.bold: true
                                                 Layout.fillWidth: true
+                                                Layout.leftMargin: 12
                                             }
                                             Text {
                                                 text: {
