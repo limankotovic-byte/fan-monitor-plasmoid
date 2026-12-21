@@ -250,7 +250,7 @@ KCM.SimpleKCM {
         }
 
         QQC2.Label {
-            text: "Three RPM speeds: low ≤1800, medium ≤3000, high >3000 RPM."
+            text: "Animation and fan colors use these thresholds: normal < " + warningThresholdSpinBox.value + " RPM; warning < " + criticalThresholdSpinBox.value + " RPM; critical ≥ " + criticalThresholdSpinBox.value + " RPM."
             wrapMode: Text.WordWrap
             Layout.fillWidth: true
             color: Kirigami.Theme.disabledTextColor

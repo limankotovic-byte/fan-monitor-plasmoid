@@ -4,6 +4,10 @@ A KDE Plasma 6 widget for monitoring CPU and GPU temperatures and fan RPM on Ace
 
 The main target is Acer Nitro AN515-44. Other Acer models are not assumed to share its verified EC map.
 
+## Fan thresholds, colors, and animation
+
+The Warning and Critical RPM values in the widget settings also control the visual fan status. Below Warning, each fan uses its configured individual icon and text colors (or the theme's CPU/GPU colors). At Warning, its icon, RPM text, and graph points switch to the theme's warning color; at Critical they switch to the critical color. The graph draws dashed horizontal guides at both threshold values. The same thresholds set three deliberately slow animation speeds: normal below Warning, warning from Warning up to Critical, and critical at or above Critical. Each fan is evaluated independently, so changing one fan's RPM does not affect the other's color or rotation speed.
+
 ## Sensor sources and safety
 
 The sensor manager combines these read-only sources:

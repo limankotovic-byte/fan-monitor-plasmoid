@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.0.0] - 2026-12-21 (threshold visuals)
+
+### Threshold-driven fan status
+- Bound the three independent fan animation speeds to configured Warning and Critical RPM thresholds.
+- Applied theme-aware warning and critical colors to fan icons, live RPM labels, and per-sample graph markers, while retaining individual fan colors below Warning.
+- Added dashed Warning and Critical reference lines to each visible fan graph and refreshed compact/full views when thresholds change.
+
 ## [2.0.0] - 2026-12-21
 
 ### Acer Nitro sensors

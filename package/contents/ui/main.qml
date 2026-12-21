@@ -19,8 +19,6 @@ PlasmoidItem {
     // ==========================================
     readonly property int kMaxRpmScale: 5000          // Y-axis max for chart
     readonly property int kAnimationFpsInterval: 33   // Smooth animation, about 30 FPS
-    readonly property int kLowAnimationMaxRpm: 1800
-    readonly property int kMediumAnimationMaxRpm: 3000
     readonly property int kIdleUpdateInterval: 30000  // Sensor poll interval when panel is closed
     readonly property int kChartRefreshInterval: 30000 // Chart horizontal-slide refresh (ms)
     readonly property int kHistoryBucketMs: 60000     // Store one graph bucket per minute
@@ -82,7 +80,7 @@ PlasmoidItem {
     property color colorAccentPink: themeIndex === 6 ? "#294c70" : (themeIndex === 5 ? "#c6d5e3" : (themeIndex === 4 ? "#a8d84e" : (themeIndex === 3 ? "#ff7043" : "#ff75da")))
     property color colorAccentPurple: themeIndex === 6 ? "#54469a" : (themeIndex === 5 ? "#758ba0" : (themeIndex === 4 ? "#5b8c00" : (themeIndex === 3 ? "#e51b23" : "#a05bff")))
     property color colorAccentCyan: themeIndex === 6 ? "#007da8" : (themeIndex === 5 ? "#55c8f2" : (themeIndex === 4 ? "#76b900" : (themeIndex === 3 ? "#ff343b" : "#00e8ff")))
-    property color colorWarning: themeIndex === 6 ? "#985600" : "#ffb84d"
+    property color colorWarning: themeIndex === 6 ? "#985600" : (themeIndex === 5 ? "#ffbf47" : "#ffb84d")
     property color colorCritical: themeIndex === 6 ? "#c62828" : (themeIndex === 3 ? "#ff2633" : "#ff4757")
     property color colorTextMuted: themeIndex === 6 ? "#485563" : (themeIndex === 5 ? "#aeb9c4" : (themeIndex === 4 ? "#aaaead" : (themeIndex === 3 ? "#c5aeb0" : "#a89fbb")))
 
@@ -98,20 +96,36 @@ PlasmoidItem {
 
     function getIconRotationStep(rpm) {
         if (rpm <= 0) return 0
-        // Three slow visual stages make differences between operating ranges
-        // readable instead of attempting to draw the physical fan RPM literally.
-        let iconTurnsPerSecond = rpm <= kLowAnimationMaxRpm ? 0.35
-                                 : (rpm <= kMediumAnimationMaxRpm ? 0.65 : 1.0)
+        // Three slow visual stages follow the user-configured fan thresholds.
+        let iconTurnsPerSecond = rpm < warningThreshold ? 0.35
+                                 : (rpm < criticalThreshold ? 0.65 : 1.0)
         return 360 * iconTurnsPerSecond * kAnimationFpsInterval / 1000
     }
 
-    function getFanIconColor(role) {
+    function getFanThresholdColor(rpm) {
+        if (rpm < 0) return ""
+        if (rpm >= criticalThreshold) return colorCritical
+        if (rpm >= warningThreshold) return colorWarning
+        return ""
+    }
+
+    function getFanBaseIconColor(role) {
         let override = role === "CPU" ? cpuFanIconColor : gpuFanIconColor
         if (/^#[0-9a-fA-F]{6}$/.test(override)) return override
         return role === "CPU" ? colorAccentCyan : colorAccentPink
     }
 
+    function getFanIconColor(role) {
+        return getFanThresholdColor(getFanRpmForRole(role)) || getFanBaseIconColor(role)
+    }
+
+    function getFanDisplayColorForRpm(role, rpm) {
+        return getFanThresholdColor(rpm) || getFanBaseIconColor(role)
+    }
+
     function getFanTextColor(role) {
+        let thresholdColor = getFanThresholdColor(getFanRpmForRole(role))
+        if (thresholdColor) return thresholdColor
         let override = role === "CPU" ? cpuFanTextColor : gpuFanTextColor
         if (/^#[0-9a-fA-F]{6}$/.test(override)) return override
         return role === "CPU" ? colorAccentCyan : colorAccentPink
@@ -289,6 +303,8 @@ PlasmoidItem {
                         function onColorBgEndChanged() { compactFanCanvas.requestPaint() }
                         function onCpuFanIconColorChanged() { compactFanCanvas.requestPaint() }
                         function onGpuFanIconColorChanged() { compactFanCanvas.requestPaint() }
+                        function onWarningThresholdChanged() { compactFanCanvas.requestPaint() }
+                        function onCriticalThresholdChanged() { compactFanCanvas.requestPaint() }
                     }
                 }
             }
@@ -309,6 +325,8 @@ PlasmoidItem {
             function onColorBgEndChanged() { compactView.repaintFanIcons() }
             function onCpuFanIconColorChanged() { compactView.repaintFanIcons() }
             function onGpuFanIconColorChanged() { compactView.repaintFanIcons() }
+            function onWarningThresholdChanged() { compactView.repaintFanIcons() }
+            function onCriticalThresholdChanged() { compactView.repaintFanIcons() }
         }
     }
 
@@ -652,6 +670,8 @@ PlasmoidItem {
                                         function onColorBgEndChanged() { cardFanCanvas.requestPaint() }
                                         function onCpuFanIconColorChanged() { cardFanCanvas.requestPaint() }
                                         function onGpuFanIconColorChanged() { cardFanCanvas.requestPaint() }
+                                        function onWarningThresholdChanged() { cardFanCanvas.requestPaint() }
+                                        function onCriticalThresholdChanged() { cardFanCanvas.requestPaint() }
                                     }
                                 }
 
@@ -783,8 +803,21 @@ PlasmoidItem {
                                                         ctx.stroke()
                                                     }
 
+                                                    for (let threshold of [warningThreshold, criticalThreshold]) {
+                                                        if (threshold <= 0 || threshold >= kMaxRpmScale) continue
+                                                        let y = height - (threshold / kMaxRpmScale) * height
+                                                        ctx.beginPath()
+                                                        ctx.setLineDash([4, 3])
+                                                        ctx.strokeStyle = threshold === warningThreshold ? colorWarning : colorCritical
+                                                        ctx.lineWidth = 1
+                                                        ctx.moveTo(0, y)
+                                                        ctx.lineTo(width, y)
+                                                        ctx.stroke()
+                                                    }
+                                                    ctx.setLineDash([])
+
                                                     let field = modelData === "CPU" ? "cpu" : "gpu"
-                                                    let seriesColor = root.getFanIconColor(modelData)
+                                                    let seriesColor = root.getFanBaseIconColor(modelData)
                                                     let now = chartNow
                                                     let rangeMs = timeRange * 3600 * 1000
                                                     let segmentOpen = false
@@ -808,7 +841,6 @@ PlasmoidItem {
                                                     }
                                                     ctx.stroke()
 
-                                                    ctx.fillStyle = seriesColor
                                                     for (let i = 0; i < fanHistory.length; i++) {
                                                         let point = fanHistory[i]
                                                         let rpm = point[field]
@@ -816,6 +848,7 @@ PlasmoidItem {
                                                         let ageMs = now - point.time
                                                         let x = Math.max(0, Math.min(width, width - (ageMs / rangeMs) * width))
                                                         let y = height - (Math.max(0, Math.min(kMaxRpmScale, rpm)) / kMaxRpmScale) * height
+                                                        ctx.fillStyle = root.getFanDisplayColorForRpm(modelData, rpm).toString()
                                                         ctx.beginPath()
                                                         ctx.arc(x, y, 2.3, 0, Math.PI * 2)
                                                         ctx.fill()
@@ -876,6 +909,8 @@ PlasmoidItem {
             function onThemeIndexChanged() {
                 fullView.requestGraphPaint()
             }
+            function onWarningThresholdChanged() { fullView.requestGraphPaint() }
+            function onCriticalThresholdChanged() { fullView.requestGraphPaint() }
             function onColorAccentCyanChanged() {
                 fullView.requestGraphPaint()
             }

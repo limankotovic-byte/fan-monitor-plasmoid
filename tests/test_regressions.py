@@ -188,8 +188,10 @@ class CompactUiRegressionTests(unittest.TestCase):
 
     def test_fan_icon_animation_tracks_measured_rpm(self):
         self.assertIn("readonly property int kAnimationFpsInterval: 33", MAIN)
-        self.assertIn("readonly property int kLowAnimationMaxRpm: 1800", MAIN)
-        self.assertIn("readonly property int kMediumAnimationMaxRpm: 3000", MAIN)
+        self.assertIn("property int warningThreshold:", MAIN)
+        self.assertIn("property int criticalThreshold:", MAIN)
+        self.assertIn("rpm < warningThreshold ? 0.35", MAIN)
+        self.assertIn("rpm < criticalThreshold ? 0.65 : 1.0", MAIN)
         self.assertIn("? 0.35", MAIN)
         self.assertIn("? 0.65 : 1.0", MAIN)
         self.assertEqual(MAIN.count("getIconRotationStep(parent.currentRpm)"), 2)
@@ -208,6 +210,9 @@ class CompactUiRegressionTests(unittest.TestCase):
         self.assertIn("root.getFanTextColor(modelData)", MAIN)
         self.assertIn("function getFanIconColor(role)", MAIN)
         self.assertIn("function getFanTextColor(role)", MAIN)
+        self.assertIn("function getFanThresholdColor(rpm)", MAIN)
+        self.assertIn("if (rpm >= criticalThreshold) return colorCritical", MAIN)
+        self.assertIn("if (rpm >= warningThreshold) return colorWarning", MAIN)
         self.assertIn('return role === "CPU" ? colorAccentCyan : colorAccentPink', MAIN)
 
     def test_compact_fan_groups_obey_separator_and_per_fan_icon_side(self):
@@ -255,7 +260,10 @@ class GraphRegressionTests(unittest.TestCase):
         self.assertIn('gpu: getFanRpmForRole("GPU")', MAIN)
         self.assertIn('id: fanPlotRepeater', MAIN)
         self.assertIn('model: root.getSelectedFanRoles()', MAIN)
-        self.assertIn('let seriesColor = root.getFanIconColor(modelData)', MAIN)
+        self.assertIn('let seriesColor = root.getFanBaseIconColor(modelData)', MAIN)
+        self.assertIn('root.getFanDisplayColorForRpm(modelData, rpm)', MAIN)
+        self.assertIn('ctx.setLineDash([4, 3])', MAIN)
+        self.assertIn('threshold === warningThreshold ? colorWarning : colorCritical', MAIN)
         self.assertIn('color: root.getFanTextColor(modelData)', MAIN)
         self.assertNotIn('text: "Fan Speed Graph"', MAIN)
         self.assertIn('return rpm < 0 ? "--- RPM" : rpm + " RPM"', MAIN)
