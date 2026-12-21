@@ -164,6 +164,19 @@ PlasmoidItem {
         Layout.preferredHeight: Layout.minimumHeight
         Layout.margins: 4
 
+        Rectangle {
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.bottom: parent.bottom
+            height: 2
+            z: 2
+            gradient: Gradient {
+                GradientStop { position: 0.0; color: colorAccentCyan }
+                GradientStop { position: 0.5; color: colorAccentPurple }
+                GradientStop { position: 1.0; color: colorAccentPink }
+            }
+        }
+
         Row {
             anchors.centerIn: parent
             spacing: 6
@@ -266,6 +279,19 @@ PlasmoidItem {
                 fanCanvasCompact.requestPaint()
                 textCanvasCompact.requestPaint()
             }
+            function onColorAccentCyanChanged() {
+                fanCanvasCompact.requestPaint()
+                textCanvasCompact.requestPaint()
+            }
+            function onColorAccentPurpleChanged() {
+                fanCanvasCompact.requestPaint()
+                textCanvasCompact.requestPaint()
+            }
+            function onColorAccentPinkChanged() {
+                fanCanvasCompact.requestPaint()
+                textCanvasCompact.requestPaint()
+            }
+            function onColorBgEndChanged() { fanCanvasCompact.requestPaint() }
         }
     }
 
@@ -371,23 +397,41 @@ PlasmoidItem {
                     Layout.fillWidth: true
                 }
 
-                // Status Badge
-                Rectangle {
-                    color: hasData ? Qt.rgba(colorAccentCyan.r, colorAccentCyan.g, colorAccentCyan.b, 0.15) 
-                                   : Qt.rgba(colorCritical.r, colorCritical.g, colorCritical.b, 0.15)
-                    border.color: hasData ? colorAccentCyan : colorCritical
-                    border.width: 1
-                    radius: 12
-                    Layout.preferredWidth: statusText.width + 24
-                    Layout.preferredHeight: 28
+                ColumnLayout {
+                    spacing: 3
+                    Layout.alignment: Qt.AlignRight | Qt.AlignVCenter
 
-                    Text {
-                        id: statusText
-                        anchors.centerIn: parent
-                        text: hasData ? "Connected" : "No Data"
-                        font.pixelSize: 12
-                        font.bold: true
-                        color: hasData ? colorAccentCyan : colorCritical
+                    Rectangle {
+                        color: hasData ? Qt.rgba(colorAccentCyan.r, colorAccentCyan.g, colorAccentCyan.b, 0.15)
+                                       : Qt.rgba(colorCritical.r, colorCritical.g, colorCritical.b, 0.15)
+                        border.color: hasData ? colorAccentCyan : colorCritical
+                        border.width: 1
+                        radius: 12
+                        Layout.alignment: Qt.AlignRight
+                        Layout.preferredWidth: statusText.width + 24
+                        Layout.preferredHeight: 28
+
+                        Text {
+                            id: statusText
+                            anchors.centerIn: parent
+                            text: hasData ? "Connected" : "No Data"
+                            font.pixelSize: 12
+                            font.bold: true
+                            color: hasData ? colorAccentCyan : colorCritical
+                        }
+                    }
+
+                    PlasmaComponents3.Label {
+                        text: lastError
+                              ? lastError
+                              : (sensorSources ? "Reading from " + sensorSources : "")
+                        color: lastError ? colorCritical : colorTextMuted
+                        visible: lastError !== "" || sensorSources !== ""
+                        Layout.preferredWidth: 165
+                        horizontalAlignment: Text.AlignRight
+                        wrapMode: Text.WordWrap
+                        maximumLineCount: 2
+                        elide: Text.ElideRight
                     }
                 }
             }
@@ -461,10 +505,34 @@ PlasmoidItem {
 
                 Item { Layout.fillWidth: true }
 
-                PlasmaComponents3.Button {
+                QQC2.Button {
+                    id: refreshButton
                     text: "Refresh"
-                    icon.name: "view-refresh"
-                    icon.color: root.colorAccentCyan
+                    implicitHeight: 32
+                    leftPadding: 8
+                    rightPadding: 8
+                    contentItem: RowLayout {
+                        spacing: 5
+                        Text {
+                            text: "↻"
+                            color: root.colorAccentCyan
+                            font.pixelSize: 18
+                            font.bold: true
+                            verticalAlignment: Text.AlignVCenter
+                        }
+                        Text {
+                            text: refreshButton.text
+                            color: root.colorTextMuted
+                            font: refreshButton.font
+                            verticalAlignment: Text.AlignVCenter
+                        }
+                    }
+                    background: Rectangle {
+                        radius: 5
+                        color: root.colorBgEnd
+                        border.color: root.colorAccentPurple
+                        border.width: refreshButton.down ? 2 : 1
+                    }
                     onClicked: {
                         chartNow = Date.now()
                         updateSensorData()
@@ -803,16 +871,6 @@ PlasmoidItem {
                     }
                 }
 
-            PlasmaComponents3.Label {
-                text: lastError
-                      ? lastError + (sensorSources ? " · Available: " + sensorSources : "")
-                      : (sensorSources ? "Reading from " + sensorSources : "")
-                color: lastError ? colorCritical : colorTextMuted
-                visible: lastError !== "" || sensorSources !== ""
-                Layout.fillWidth: true
-                Layout.preferredHeight: implicitHeight
-                wrapMode: Text.WordWrap
-            }
         }
         }
 
@@ -822,6 +880,19 @@ PlasmoidItem {
                 fanCanvasFull.requestPaint()
                 fullView.requestGraphPaint()
             }
+            function onColorAccentCyanChanged() {
+                fanCanvasFull.requestPaint()
+                fullView.requestGraphPaint()
+            }
+            function onColorAccentPurpleChanged() {
+                fanCanvasFull.requestPaint()
+                fullView.requestGraphPaint()
+            }
+            function onColorAccentPinkChanged() {
+                fanCanvasFull.requestPaint()
+                fullView.requestGraphPaint()
+            }
+            function onColorBgEndChanged() { fanCanvasFull.requestPaint() }
         }
 
     // ==========================================

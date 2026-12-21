@@ -146,16 +146,22 @@ class CompactUiRegressionTests(unittest.TestCase):
         self.assertGreaterEqual(MAIN.count("border.color: root.colorAccentPurple"), 4)
 
     def test_refresh_icon_and_graph_grid_follow_selected_theme(self):
-        self.assertIn("icon.color: root.colorAccentCyan", MAIN)
+        self.assertIn('text: "↻"', MAIN)
+        self.assertIn("color: root.colorAccentCyan", MAIN)
+        self.assertIn("background: Rectangle", MAIN)
         self.assertIn("colorAccentPurple.b, 0.36)", MAIN)
 
-    def test_sensor_status_is_outside_graph_card(self):
-        graph_start = MAIN.index("// MAIN CHART AREA")
-        x_axis_pos = MAIN.index("// X-AXIS TIME LABELS", graph_start)
-        status_pos = MAIN.index("PlasmaComponents3.Label {", x_axis_pos)
-        theme_connection_pos = MAIN.index("Connections {", status_pos)
-        self.assertGreater(status_pos, x_axis_pos)
-        self.assertLess(status_pos, theme_connection_pos)
+    def test_sensor_status_is_aligned_under_connected_badge(self):
+        header = MAIN[MAIN.index("// HEADER"):MAIN.index("// CONTROLS")]
+        self.assertIn('"Reading from " + sensorSources', header)
+        self.assertIn("Layout.preferredWidth: 165", header)
+        self.assertNotIn('"Reading from " + sensorSources', MAIN[MAIN.index("// MAIN CHART AREA"):])
+
+    def test_compact_logo_and_stripe_follow_theme_palette(self):
+        self.assertIn("anchors.bottom: parent.bottom", MAIN)
+        self.assertIn("function onColorAccentCyanChanged()", MAIN)
+        self.assertIn("function onColorAccentPurpleChanged()", MAIN)
+        self.assertIn("function onColorAccentPinkChanged()", MAIN)
 
     def test_compact_rpm_text_uses_same_gradient_palette_as_fan(self):
         compact = re.search(
