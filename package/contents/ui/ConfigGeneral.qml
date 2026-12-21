@@ -12,6 +12,7 @@ KCM.SimpleKCM {
     property alias cfg_showFanSpeed: showFanSpeedCheckBox.checked
     property alias cfg_fanDisplayMode: fanDisplayCombo.currentIndex
     property alias cfg_fanSeparator: fanSeparatorField.text
+    property alias cfg_hideFanSeparator: hideFanSeparatorCheckBox.checked
     property alias cfg_cpuFanIconSide: cpuFanIconSideCombo.currentIndex
     property alias cfg_gpuFanIconSide: gpuFanIconSideCombo.currentIndex
     property alias cfg_cpuFanIconColor: cpuFanIconColorPicker.selectedColor
@@ -105,9 +106,16 @@ KCM.SimpleKCM {
             Layout.preferredWidth: 90
             Layout.maximumWidth: 90
             Kirigami.FormData.label: "Separator between RPMs:"
-            text: " "
+            text: "\u00a0"
             placeholderText: "Space (default)"
             maximumLength: 8
+        }
+
+        QQC2.CheckBox {
+            id: hideFanSeparatorCheckBox
+            Kirigami.FormData.label: "Compact separator:"
+            text: "Hide separator"
+            checked: false
         }
 
         QQC2.ComboBox {

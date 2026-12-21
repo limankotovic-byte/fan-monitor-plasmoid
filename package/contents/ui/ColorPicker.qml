@@ -18,6 +18,14 @@ Item {
         anchors.fill: parent
         spacing: 6
 
+        Rectangle {
+            Layout.preferredWidth: 18
+            Layout.preferredHeight: 18
+            radius: 3
+            color: root.hasCustomColor ? root.selectedColor : root.fallbackColor
+            border.color: "#808080"
+        }
+
         QQC2.Button {
             id: pickerButton
             Layout.fillWidth: true
@@ -25,20 +33,6 @@ Item {
             onClicked: {
                 colorDialog.selectedColor = root.hasCustomColor ? root.selectedColor : root.fallbackColor
                 colorDialog.open()
-            }
-            contentItem: RowLayout {
-                Rectangle {
-                    Layout.preferredWidth: 18
-                    Layout.preferredHeight: 18
-                    radius: 3
-                    color: root.hasCustomColor ? root.selectedColor : root.fallbackColor
-                    border.color: "#808080"
-                }
-                QQC2.Label {
-                    Layout.fillWidth: true
-                    text: pickerButton.text
-                    elide: Text.ElideRight
-                }
             }
         }
 

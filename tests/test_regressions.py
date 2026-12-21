@@ -287,10 +287,14 @@ class PackageSanityTests(unittest.TestCase):
         entries = {entry.attrib["name"]: entry.findtext("{*}default")
                    for entry in ET.parse(ROOT / "package/contents/config/main.xml").findall(".//{*}entry")}
         self.assertEqual(entries["themeIndex"], "3")
-        self.assertEqual(entries["fanSeparator"], " ")
+        self.assertEqual(entries["fanSeparator"], "\u00a0")
+        self.assertEqual(entries["hideFanSeparator"], "false")
         self.assertEqual(entries["gpuFanIconSide"], "1")
         self.assertIn('plasmoid.configuration.themeIndex : 3', MAIN)
-        self.assertIn('plasmoid.configuration.fanSeparator : " "', MAIN)
+        self.assertIn('plasmoid.configuration.fanSeparator.length > 0', MAIN)
+        self.assertIn(r'plasmoid.configuration.fanSeparator : "\u00a0"', MAIN)
+        self.assertIn('property alias cfg_hideFanSeparator: hideFanSeparatorCheckBox.checked',
+                      (ROOT / "package/contents/ui/ConfigGeneral.qml").read_text(encoding="utf-8"))
         self.assertIn('plasmoid.configuration.gpuFanIconSide : 1', MAIN)
 
     def test_appearance_section_is_first(self):

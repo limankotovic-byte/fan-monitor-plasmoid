@@ -25,7 +25,12 @@
 
         <entry name="fanSeparator" type="string">
             <label>Compact Fan Separator</label>
-            <default> </default>
+            <default>&#160;</default>
+        </entry>
+
+        <entry name="hideFanSeparator" type="bool">
+            <label>Hide Compact Fan Separator</label>
+            <default>false</default>
         </entry>
 
         <entry name="cpuFanIconSide" type="int">

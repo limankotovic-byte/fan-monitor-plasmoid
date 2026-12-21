@@ -1,5 +1,10 @@
 # Changelog
 
+## [2.0.0] - 2026-12-21 (compact separator and color controls)
+
+- Made a visible space the compact separator default, including for previously blank configs; added an explicit Hide separator toggle.
+- Fixed duplicate text in color picker buttons.
+
 ## [2.0.0] - 2026-12-21 (threshold visuals)
 
 ### Threshold-driven fan status

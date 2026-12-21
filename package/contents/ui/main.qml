@@ -37,7 +37,9 @@ PlasmoidItem {
     property int fanDisplayMode: plasmoid.configuration.fanDisplayMode !== undefined
                                  ? plasmoid.configuration.fanDisplayMode : 0
     property string fanSeparator: plasmoid.configuration.fanSeparator !== undefined
-                                  ? plasmoid.configuration.fanSeparator : " "
+                                  && plasmoid.configuration.fanSeparator.length > 0
+                                  ? plasmoid.configuration.fanSeparator : "\u00a0"
+    property bool hideFanSeparator: plasmoid.configuration.hideFanSeparator === true
     property int cpuFanIconSide: plasmoid.configuration.cpuFanIconSide || 0
     property int gpuFanIconSide: plasmoid.configuration.gpuFanIconSide !== undefined
                                  ? plasmoid.configuration.gpuFanIconSide : 1
@@ -229,7 +231,7 @@ PlasmoidItem {
                     anchors.verticalCenter: parent.verticalCenter
 
                     Text {
-                        visible: index > 0 && root.fanSeparator.length > 0
+                        visible: index > 0 && !root.hideFanSeparator && root.fanSeparator.length > 0
                         text: root.fanSeparator
                         color: root.colorTextMuted
                         font.pixelSize: 13
