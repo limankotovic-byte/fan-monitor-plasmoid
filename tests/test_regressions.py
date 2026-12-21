@@ -3,8 +3,12 @@ import re
 import unittest
 from pathlib import Path
 import xml.etree.ElementTree as ET
+import sys
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "package/contents/code"))
+from sensor_backends import SensorUnavailable, decode_fan_rpm, read_acer_ec
+from sensor_manager import collect
 MAIN = (ROOT / "package/contents/ui/main.qml").read_text(encoding="utf-8")
 CONFIG = (ROOT / "package/contents/config/main.xml").read_text(encoding="utf-8")
 META = json.loads((ROOT / "package/metadata.json").read_text(encoding="utf-8"))
@@ -89,7 +93,9 @@ fan1: 2400 RPM
         )
 
     def test_failed_sensor_update_clears_stale_live_state(self):
-        self.assertIn('root.clearSensorData("Sensors command failed")', MAIN)
+        self.assertIn('root.parseSensorResult(data.stdout || "")', MAIN)
+        self.assertIn('lastError = errors || (hasData ? ""', MAIN)
+        self.assertIn('lastError = message || "No sensor data received"', MAIN)
         self.assertIn("fanData = ({})", MAIN)
         self.assertIn("tempData = ({})", MAIN)
         self.assertIn("hasData = false", MAIN)
@@ -146,7 +152,8 @@ class GraphRegressionTests(unittest.TestCase):
 
 class PackageSanityTests(unittest.TestCase):
     def test_metadata_version(self):
-        self.assertEqual(META["KPlugin"]["Version"], "1.3.1")
+        self.assertEqual(META["KPlugin"]["Version"], "2.0.0")
+        self.assertEqual(META["KPlugin"]["Id"], "com.sexol123.acernitrofanmonitor")
 
     def test_config_xml_is_well_formed(self):
         ET.fromstring(CONFIG)
@@ -154,6 +161,41 @@ class PackageSanityTests(unittest.TestCase):
     def test_removed_notifications_setting_stays_removed(self):
         self.assertNotIn("enableNotifications", CONFIG)
         self.assertNotIn("enableNotifications", MAIN)
+
+
+class AcerEcBackendTests(unittest.TestCase):
+    def test_verified_low_then_high_byte_order(self):
+        data = bytearray(256)
+        data[0x13], data[0x14] = 0x2C, 0x0B
+        data[0x15], data[0x16] = 0xA7, 0x0E
+        self.assertEqual(decode_fan_rpm(data, 0x13, 0x14), 2860)
+        self.assertEqual(decode_fan_rpm(data, 0x15, 0x16), 3751)
+
+    def test_short_or_invalid_ec_data_is_rejected(self):
+        with self.assertRaises(ValueError):
+            decode_fan_rpm(b"too short", 0x13, 0x14)
+        data = bytearray(256)
+        data[0x13] = data[0x14] = 0xFF
+        with self.assertRaises(ValueError):
+            decode_fan_rpm(data, 0x13, 0x14)
+
+    def test_ec_permission_failure_is_reported(self):
+        with self.assertRaises(SensorUnavailable):
+            read_acer_ec("/path/that/does/not/exist")
+
+    def test_sensor_manager_keeps_available_temperatures_without_ec(self):
+        result = collect(
+            ec_reader=lambda: (_ for _ in ()).throw(SensorUnavailable("denied")),
+            hwmon_reader=lambda: ({}, {"k10temp / temp1": 56.0}),
+            sensors_reader=lambda: ({}, {}),
+        )
+        self.assertEqual(result["fans"], {})
+        self.assertEqual(result["temperatures"], {"k10temp / temp1": 56.0})
+        self.assertIn("denied", result["errors"][0])
+
+    def test_no_simulated_rpm_is_used(self):
+        self.assertNotIn("useSimulatedData", MAIN)
+        self.assertNotIn("simulationCounter", MAIN)
 
 
 if __name__ == "__main__":

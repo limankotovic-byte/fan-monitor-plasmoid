@@ -25,7 +25,6 @@ PlasmoidItem {
     readonly property int kHistoryBucketMs: 60000     // Store one graph bucket per minute
     readonly property int kMaxHistoryHours: 8         // Keep enough data for the widest graph range
     readonly property int kMaxHistoryPoints: 480      // 8 hours at one point per minute
-    readonly property int kMinSensorOutputLen: 10     // Min chars for valid sensor output
     readonly property int kYAxisSteps: 5              // Number of Y-axis grid divisions
 
     // ==========================================
@@ -49,6 +48,7 @@ PlasmoidItem {
     property var tempData: ({})
     property bool hasData: false
     property string lastError: ""
+    property string sensorSources: ""
 
     property var fanHistory: []
     property real _lastHistoryTime: 0
@@ -116,7 +116,7 @@ PlasmoidItem {
 
     Plasmoid.icon: currentIcon
 
-    toolTipMainText: "Fan & Temp Monitor \ud83c\udf80"
+    toolTipMainText: "Acer Nitro Fan Monitor"
     toolTipSubText: {
         if (!hasData) return "Loading data..."
 
@@ -325,7 +325,7 @@ PlasmoidItem {
                 }
 
                 Text {
-                    text: "Fan Monitor"
+                    text: "Acer Nitro Fan Monitor"
                     font.pixelSize: 20
                     font.bold: true
                     font.family: "Inter, Noto Sans, sans-serif"
@@ -640,8 +640,10 @@ PlasmoidItem {
 
                     PlasmaComponents3.Label {
                         text: lastError
-                        color: colorCritical
-                        visible: lastError !== ""
+                              ? lastError + (sensorSources ? " · Available: " + sensorSources : "")
+                              : (sensorSources ? "Reading from " + sensorSources : "")
+                        color: lastError ? colorCritical : colorTextMuted
+                        visible: lastError !== "" || sensorSources !== ""
                         Layout.fillWidth: true
                         wrapMode: Text.WordWrap
                     }
@@ -668,12 +670,8 @@ PlasmoidItem {
         engine: "executable"
         connectedSources: []
         onNewData: function(sourceName, data) {
-            disconnectSource("sensors")
-            if (data.stdout && data.stdout.length > kMinSensorOutputLen) {
-                root.parseSensorData(data.stdout)
-            } else {
-                root.clearSensorData("Sensors command failed")
-            }
+            disconnectSource(sourceName)
+            root.parseSensorResult(data.stdout || "")
             root.isUpdating = false
         }
     }
@@ -698,7 +696,6 @@ PlasmoidItem {
     // ==========================================
 
     property bool isUpdating: false
-    property int simulationCounter: 0
 
     /**
      * Adds a fan speed data point to the history graph.
@@ -738,47 +735,36 @@ PlasmoidItem {
     }
 
     /**
-     * Triggers a sensor data update via the 'sensors' CLI command.
-     * Falls back to simulated data if the command is unavailable.
+     * Triggers the read-only sensor manager.
      */
     function updateSensorData() {
         if (isUpdating) return
         isUpdating = true
-
         try {
-            executableDataSource.connectSource("sensors")
+            let script = plasmoid.file("", "contents/code/sensor_manager.py")
+            if (!script) throw new Error("Sensor manager script is missing")
+            let quotedScript = "'" + script.replace(/'/g, "'\\''") + "'"
+            executableDataSource.connectSource("PYTHONDONTWRITEBYTECODE=1 python3 " + quotedScript)
         } catch (error) {
-            useSimulatedData()
+            clearSensorData("Sensor manager unavailable: " + error.toString())
             isUpdating = false
         }
     }
 
-    /**
-     * Generates simulated sensor output for testing/demo.
-     * Called as a fallback when real sensors are not available.
-     */
-    function useSimulatedData() {
-        simulationCounter++
-        let baseRpm = 2000
-        let variation = Math.sin(simulationCounter * 0.1) * 800
-        let currentRpm = Math.round(baseRpm + variation)
-
-        let baseTemp = 55
-        let tempVariation = Math.sin(simulationCounter * 0.05) * 15
-        let currentTemp = Math.round(baseTemp + tempVariation)
-
-        let simulatedOutput = `coretemp-isa-0000
-Adapter: ISA adapter
-Package id 0:  +${currentTemp + 10}.0°C  (high = +100.0°C, crit = +100.0°C)
-Core 0:        +${currentTemp}.0°C  (high = +100.0°C, crit = +100.0°C)
-
-asus-isa-000a
-Adapter: ISA adapter
-cpu_fan:     ${currentRpm} RPM
-pwm1:             N/A`
-
-        parseSensorData(simulatedOutput)
-        isUpdating = false
+    function parseSensorResult(output) {
+        try {
+            let result = JSON.parse(output)
+            if (!result || typeof result !== "object") throw new Error("Invalid sensor response")
+            fanData = result.fans || ({})
+            tempData = result.temperatures || ({})
+            sensorSources = (result.sources || []).join(", ")
+            hasData = Object.keys(fanData).length > 0 || Object.keys(tempData).length > 0
+            let errors = (result.errors || []).join("; ")
+            lastError = errors || (hasData ? "" : "No sensor data available")
+            if (Object.keys(fanData).length > 0) addFanSpeed(getMaxFanSpeed())
+        } catch (error) {
+            clearSensorData("Invalid sensor response: " + error.toString())
+        }
     }
 
     /**
@@ -791,6 +777,7 @@ pwm1:             N/A`
         fanData = ({})
         tempData = ({})
         hasData = false
+        sensorSources = ""
         lastError = message || "No sensor data received"
     }
 

@@ -180,16 +180,16 @@ KCM.SimpleKCM {
 
         QQC2.Label {
             Kirigami.FormData.label: "Version:"
-            text: "1.3.1"
+            text: "2.0.0"
         }
 
         QQC2.Label {
             Kirigami.FormData.label: "Author:"
-            text: "Liman"
+            text: "sexol123"
         }
 
         QQC2.Label {
-            text: "The widget uses the 'sensors' command to fetch fan and temperature data.\nEnsure the lm-sensors package is installed and configured."
+            text: "Read-only Acer EC fan RPM is used when accessible. Linux hwmon and lm-sensors provide available fan and temperature readings. No simulated values are shown."
             wrapMode: Text.WordWrap
             Layout.fillWidth: true
             color: Kirigami.Theme.disabledTextColor

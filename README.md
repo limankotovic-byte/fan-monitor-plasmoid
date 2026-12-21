@@ -1,76 +1,83 @@
-# Fan Monitor (KDE Plasma 6 Widget)
+# Acer Nitro Fan Monitor Plasmoid
 
-![Version](https://img.shields.io/badge/version-1.3.1-blue)
-![Plasma](https://img.shields.io/badge/KDE%20Plasma-6.0%2B-green)
-![License](https://img.shields.io/badge/license-GPL%20v3.0-orange)
+A Plasma 6 widget based on the original Fan Monitor UI. It retains the themes, animated fan icon, settings, and RPM history graph, and reads actual sensor data through small read-only Linux backends.
 
-![Screenshot](preview_en.png)
+## Sensors and safety
 
-A beautiful, translucent fan and temperature monitoring widget for KDE Plasma 6. Designed to blend perfectly with neon and translucent themes (like *"Utterly Sweet"*), while offering custom aesthetic adjustments and a deliberately low-overhead animation and polling design.
+- **Acer EC:** reads only the 256-byte `/sys/kernel/debug/ec/ec0/io` interface. Verified fan byte mapping is CPU low/high `0x13`/`0x14` and GPU low/high `0x15`/`0x16`; RPM is `(high << 8) | low`. The plasmoid never writes to the EC.
+- **Linux hwmon:** reads `fan*_input` and `temp*_input` files when a driver exposes them. It does not read or write PWM controls.
+- **lm-sensors:** supplies temperatures and any standard fan RPM values available from the `sensors` command.
 
-## Features
-- **Real-time Monitoring:** Keep track of your system temperatures and fan speeds.
-- **Three Themes:**
-  1. `Utterly Sweet (Solid)` — Neon cyberpunk gradients.
-  2. `Clean Window (Transparent)` — Borderless, relying purely on KWin's system blur effects.
-  3. `Utterly Sweet (Translucent)` — Lighter backdrop, allowing background windows and wallpapers to bleed through.
-- **Optimized Animation Engine:** Animations use QtQuick timers capped at 10 FPS to keep CPU/GPU overhead low. The animation pace dynamically scales with the RPM of your fans!
-- **On/Off Toggle:** Optionally freeze animations altogether for 100% peace of mind.
-- **Dynamic Graphical Chart:** Visualize heat fluctuations over the last chosen timeframe (e.g., 2, 5, or 8 hours).
-- **Responsive Status Alerts:** Colors elegantly shift to orange and critical red thresholds.
+Unavailable sources are omitted and shown as an error in the expanded widget. No simulated measurements are used. Standard installations often restrict the debugfs EC file to root, in which case EC RPM remains unavailable to the desktop user. Do not run Plasma as root or grant broad sudo access. Configure a narrowly scoped, read-only access mechanism only if you understand the security implications; otherwise use a kernel hwmon driver that exposes read-only fan inputs.
 
-## Requirements
-* KDE Plasma 6 (`org.kde.plasma.core 6.0+`)
-* `lm-sensors` installed on the host system to provide real sensory data.
+The maintained community `acer-nitro-ec` driver source lists AN515-44 support and exposes `fan1_input`/`fan2_input`, but the reviewed implementation also provides writable PWM and fan-mode controls. This widget does not install or rely on that module. Driver/kernel compatibility and write-capable controls are outside this project's scope. The standard hwmon backend will automatically use fan inputs if another installed driver exposes them.
 
-## Installation
+Temperatures can come from hwmon or `lm-sensors`; the known setup reports CPU and GPU temperatures but does not expose standard fan RPM. Kernel detected during development: `7.3.9-pikaos` (runtime machine; other kernels may differ).
 
-### From Source/Manual:
-Clone the repository and install using `kpackagetool6`:
-```bash
-git clone https://github.com/limankotovic-byte/fan-monitor-plasmoid.git
-cd fan-monitor-plasmoid
+## Install
+
+Requirements: KDE Plasma 6, Python 3, and optionally `lm-sensors`.
+
+From a checkout, install for the current user:
+
+```sh
 kpackagetool6 -t Plasma/Applet -i package
 ```
 
-*(To upgrade an existing installation: `kpackagetool6 -t Plasma/Applet -u package`)*
+Upgrade an existing installation with the same plugin ID:
 
-After installation, "Fan Monitor" will appear in your "Add Widgets" panel in KDE Plasma.
-
-## Setup (Sensors)
-Run the `sensors-detect` command once to ensure your kernel is reading all available fan speeds and diodes correctly:
-```bash
-sudo sensors-detect
+```sh
+kpackagetool6 -t Plasma/Applet -u package
 ```
 
-## What's New in v1.3.1
+Then add **Acer Nitro Fan Monitor Plasmoid** from the Plasma widget browser. To build the distributable archive:
 
-- 🧭 Duplicate fan/temperature labels from different hardware chips are preserved instead of overwriting each other
-- 🩺 Failed or empty sensor updates now clear stale live readings and switch the status away from `Connected`
+```sh
+zip -r acer-nitro-fan-monitor-2.0.0.plasmoid package
+```
 
-See [CHANGELOG.md](CHANGELOG.md) for the full list of changes.
+Install the archive with:
 
-### Previous v1.3.0 highlights
+```sh
+kpackagetool6 -t Plasma/Applet -i acer-nitro-fan-monitor-2.0.0.plasmoid
+```
 
-**Highlights:**
-- 📈 Graph history now keeps up to 8 hours of data regardless of the selected viewport
-- 🔁 Switching between 2h / 5h / 8h no longer wipes the graph
-- 🕒 Time labels and chart position advance automatically instead of visually freezing
-- 🧹 The chart canvas is cleared correctly when history is empty or rebuilding
-- 🌡️ Temperature parsing now accepts normal `lm-sensors` lines containing high/crit limits
-- 🌀 Fan parsing is case-insensitive and works with generic RPM labels
-- ⚙️ Fixed the seconds ↔ milliseconds conversion in the update interval setting
-- ✅ Fixed boolean display settings so disabled really means disabled
+Remove it with:
 
-## Contributing
+```sh
+kpackagetool6 -t Plasma/Applet -r com.sexol123.acernitrofanmonitor
+```
 
-Contributions are welcome! Please feel free to submit a Pull Request.
+If replacing the original Fan Monitor, remove `com.liman.fanmonitor` separately after installing this new plugin ID.
 
-1. Fork the repository
-2. Create your feature branch (`git checkout -b feature/amazing-feature`)
-3. Commit your changes (`git commit -m 'Add some amazing feature'`)
-4. Push to the branch (`git push origin feature/amazing-feature`)
-5. Open a Pull Request
+## Development and validation
+
+Run the test suite:
+
+```sh
+python3 -m unittest discover -s tests -p 'test_*.py' -v
+```
+
+Validate metadata and install/upgrade locally:
+
+```sh
+python3 -m json.tool package/metadata.json >/dev/null
+kpackagetool6 -t Plasma/Applet -i package
+kpackagetool6 -t Plasma/Applet -u package
+```
+
+Hardware readings can be checked as the desktop user by running the bundled manager:
+
+```sh
+python3 package/contents/code/sensor_manager.py
+```
+
+The JSON response reports the data source and any access errors. A working `.plasmoid` package does not imply EC access; that depends on the running kernel's permissions and available driver interfaces.
+
+## Preserved widget features
+
+Three visual themes, configurable thresholds and polling, optional animation, compact panel RPM display, and 2/5/8 hour RPM history remain available. History uses actual observed RPM readings only.
 
 ## License
-Provided under the GNU GPL v3.0 License.
+
+GPL-3.0-or-later. See [LICENSE](LICENSE).
