@@ -164,64 +164,79 @@ PlasmoidItem {
     // COMPACT REPRESENTATION
     // ==========================================
     compactRepresentation: Item {
-        Layout.minimumWidth: fanDisplayMode === 0 ? 145 : 95
+        id: compactView
+        Layout.minimumWidth: fanDisplayMode === 0 ? 165 : 95
         Layout.minimumHeight: Kirigami.Units.iconSizes.small
-        Layout.preferredWidth: fanDisplayMode === 0 ? 145 : 95
+        Layout.preferredWidth: fanDisplayMode === 0 ? 165 : 95
         Layout.preferredHeight: Layout.minimumHeight
         Layout.margins: 4
+
+        function repaintFanIcons() {
+            for (let i = 0; i < compactFanRepeater.count; i++) {
+                let icon = compactFanRepeater.itemAt(i)
+                if (icon) icon.fanCanvas.requestPaint()
+            }
+        }
 
         Row {
             anchors.centerIn: parent
             spacing: 6
 
-            Item {
-                width: 22
-                height: 22
-                anchors.verticalCenter: parent.verticalCenter
+            Repeater {
+                id: compactFanRepeater
+                model: root.getSelectedFanRoles()
 
-                property real currentRpm: getMaxFanSpeed()
+                delegate: Item {
+                    required property string modelData
+                    property real currentRpm: root.getFanRpmForRole(modelData)
+                    property alias fanCanvas: compactFanCanvas
+                    width: fanDisplayMode === 0 ? 18 : 22
+                    height: width
+                    anchors.verticalCenter: parent.verticalCenter
 
-                Canvas {
-                    id: fanCanvasCompact
-                    anchors.fill: parent
-                    renderStrategy: Canvas.Cooperative
-                    onPaint: {
-                        var ctx = getContext("2d")
-                        ctx.clearRect(0, 0, width, height)
-
-                        var gradient = ctx.createLinearGradient(0, 0, width, height)
-                        gradient.addColorStop(0, colorAccentCyan.toString())
-                        gradient.addColorStop(0.5, colorAccentPurple.toString())
-                        gradient.addColorStop(1, colorAccentPink.toString())
-
-                        var cx = width / 2
-                        var cy = height / 2
-                        var r = width / 2
-
-                        ctx.fillStyle = gradient
-
-                        for (var i = 0; i < 5; i++) {
-                            var a1 = i * (Math.PI * 2 / 5)
-                            var a2 = a1 + (Math.PI * 2 / 9)
+                    Canvas {
+                        id: compactFanCanvas
+                        anchors.fill: parent
+                        renderStrategy: Canvas.Cooperative
+                        onPaint: {
+                            let ctx = getContext("2d")
+                            ctx.clearRect(0, 0, width, height)
+                            let fanColor = modelData === "CPU" ? colorAccentCyan : colorAccentPink
+                            ctx.fillStyle = fanColor.toString()
+                            let cx = width / 2
+                            let cy = height / 2
+                            let r = width / 2
+                            for (let i = 0; i < 5; i++) {
+                                let a1 = i * (Math.PI * 2 / 5)
+                                let a2 = a1 + (Math.PI * 2 / 9)
+                                ctx.beginPath()
+                                ctx.moveTo(cx, cy)
+                                ctx.arc(cx, cy, r, a1, a2)
+                                ctx.lineTo(cx, cy)
+                                ctx.fill()
+                            }
                             ctx.beginPath()
-                            ctx.moveTo(cx, cy)
-                            ctx.arc(cx, cy, r, a1, a2)
-                            ctx.lineTo(cx, cy)
+                            ctx.arc(cx, cy, r * 0.2, 0, 2 * Math.PI)
+                            ctx.fillStyle = colorBgEnd.toString()
                             ctx.fill()
                         }
-                        ctx.beginPath()
-                        ctx.arc(cx, cy, r * 0.2, 0, 2 * Math.PI)
-                        ctx.fillStyle = colorBgEnd.toString() || "#1a0b2e"
-                        ctx.fill()
                     }
-                }
 
-                Timer {
-                    interval: kAnimationFpsInterval
-                    running: enableAnimation && parent.currentRpm > 0 && parent.visible
-                    repeat: true
-                    onTriggered: {
-                        parent.rotation = (parent.rotation + getIconRotationStep(parent.currentRpm)) % 360
+                    Timer {
+                        interval: kAnimationFpsInterval
+                        running: enableAnimation && parent.currentRpm > 0 && parent.visible
+                        repeat: true
+                        onTriggered: {
+                            parent.rotation = (parent.rotation + getIconRotationStep(parent.currentRpm)) % 360
+                        }
+                    }
+
+                    Connections {
+                        target: root
+                        function onThemeIndexChanged() { compactFanCanvas.requestPaint() }
+                        function onColorAccentCyanChanged() { compactFanCanvas.requestPaint() }
+                        function onColorAccentPinkChanged() { compactFanCanvas.requestPaint() }
+                        function onColorBgEndChanged() { compactFanCanvas.requestPaint() }
                     }
                 }
             }
@@ -268,22 +283,22 @@ PlasmoidItem {
         Connections {
             target: root
             function onThemeIndexChanged() {
-                fanCanvasCompact.requestPaint()
+                compactView.repaintFanIcons()
                 textCanvasCompact.requestPaint()
             }
             function onColorAccentCyanChanged() {
-                fanCanvasCompact.requestPaint()
+                compactView.repaintFanIcons()
                 textCanvasCompact.requestPaint()
             }
             function onColorAccentPurpleChanged() {
-                fanCanvasCompact.requestPaint()
+                compactView.repaintFanIcons()
                 textCanvasCompact.requestPaint()
             }
             function onColorAccentPinkChanged() {
-                fanCanvasCompact.requestPaint()
+                compactView.repaintFanIcons()
                 textCanvasCompact.requestPaint()
             }
-            function onColorBgEndChanged() { fanCanvasCompact.requestPaint() }
+            function onColorBgEndChanged() { compactView.repaintFanIcons() }
         }
     }
 
@@ -329,52 +344,68 @@ PlasmoidItem {
                 spacing: 12
 
                 Item {
-                    width: 32
+                    width: fanDisplayMode === 0 ? 40 : 32
                     height: 32
 
-                    property real currentRpm: getMaxFanSpeed()
+                    Row {
+                        anchors.centerIn: parent
+                        spacing: fanDisplayMode === 0 ? 4 : 0
 
-                    Canvas {
-                        id: fanCanvasFull
-                        anchors.fill: parent
-                        renderStrategy: Canvas.Cooperative
-                        onPaint: {
-                            var ctx = getContext("2d")
-                            ctx.clearRect(0, 0, width, height)
+                        Repeater {
+                            id: fullFanRepeater
+                            model: root.getSelectedFanRoles()
 
-                            var gradient = ctx.createLinearGradient(0, 0, width, height)
-                            gradient.addColorStop(0, colorAccentCyan)
-                            gradient.addColorStop(0.5, colorAccentPurple)
-                            gradient.addColorStop(1, colorAccentPink)
+                            delegate: Item {
+                                required property string modelData
+                                property real currentRpm: root.getFanRpmForRole(modelData)
+                                property alias fanCanvas: fullFanCanvas
+                                width: fanDisplayMode === 0 ? 18 : 32
+                                height: width
 
-                            var cx = width / 2
-                            var cy = height / 2
-                            var r = width / 2
+                                Canvas {
+                                    id: fullFanCanvas
+                                    anchors.fill: parent
+                                    renderStrategy: Canvas.Cooperative
+                                    onPaint: {
+                                        let ctx = getContext("2d")
+                                        ctx.clearRect(0, 0, width, height)
+                                        ctx.fillStyle = (modelData === "CPU" ? colorAccentCyan : colorAccentPink).toString()
+                                        let cx = width / 2
+                                        let cy = height / 2
+                                        let r = width / 2
+                                        for (let i = 0; i < 5; i++) {
+                                            let a1 = i * (Math.PI * 2 / 5)
+                                            let a2 = a1 + (Math.PI * 2 / 9)
+                                            ctx.beginPath()
+                                            ctx.moveTo(cx, cy)
+                                            ctx.arc(cx, cy, r, a1, a2)
+                                            ctx.lineTo(cx, cy)
+                                            ctx.fill()
+                                        }
+                                        ctx.beginPath()
+                                        ctx.arc(cx, cy, r * 0.2, 0, 2 * Math.PI)
+                                        ctx.fillStyle = colorBgEnd.toString()
+                                        ctx.fill()
+                                    }
+                                }
 
-                            ctx.fillStyle = gradient
+                                Timer {
+                                    interval: kAnimationFpsInterval
+                                    running: enableAnimation && parent.currentRpm > 0 && parent.visible
+                                    repeat: true
+                                    onTriggered: {
+                                        parent.rotation = (parent.rotation + getIconRotationStep(parent.currentRpm)) % 360
+                                    }
+                                }
 
-                            for (var i = 0; i < 5; i++) {
-                                var a1 = i * (Math.PI * 2 / 5)
-                                var a2 = a1 + (Math.PI * 2 / 9)
-                                ctx.beginPath()
-                                ctx.moveTo(cx, cy)
-                                ctx.arc(cx, cy, r, a1, a2)
-                                ctx.lineTo(cx, cy)
-                                ctx.fill()
+                                Connections {
+                                    target: root
+                                    function onThemeIndexChanged() { fullFanCanvas.requestPaint() }
+                                    function onColorAccentCyanChanged() { fullFanCanvas.requestPaint() }
+                                    function onColorAccentPinkChanged() { fullFanCanvas.requestPaint() }
+                                    function onColorBgEndChanged() { fullFanCanvas.requestPaint() }
+                                }
                             }
-                            ctx.beginPath()
-                            ctx.arc(cx, cy, r * 0.2, 0, 2 * Math.PI)
-                            ctx.fillStyle = colorBgEnd || "#1a0b2e"
-                            ctx.fill()
-                        }
-                    }
-
-                    Timer {
-                        interval: kAnimationFpsInterval
-                        running: enableAnimation && parent.currentRpm > 0 && parent.visible
-                        repeat: true
-                        onTriggered: {
-                            parent.rotation = (parent.rotation + getIconRotationStep(parent.currentRpm)) % 360
                         }
                     }
                 }
@@ -841,22 +872,17 @@ PlasmoidItem {
         Connections {
             target: root
             function onThemeIndexChanged() {
-                fanCanvasFull.requestPaint()
                 fullView.requestGraphPaint()
             }
             function onColorAccentCyanChanged() {
-                fanCanvasFull.requestPaint()
                 fullView.requestGraphPaint()
             }
             function onColorAccentPurpleChanged() {
-                fanCanvasFull.requestPaint()
                 fullView.requestGraphPaint()
             }
             function onColorAccentPinkChanged() {
-                fanCanvasFull.requestPaint()
                 fullView.requestGraphPaint()
             }
-            function onColorBgEndChanged() { fanCanvasFull.requestPaint() }
         }
 
     // ==========================================

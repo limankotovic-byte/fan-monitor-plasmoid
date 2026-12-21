@@ -145,7 +145,7 @@ class CompactUiRegressionTests(unittest.TestCase):
         self.assertIn('themeIndex === 6 ? "#f3f6f9"', MAIN)
 
     def test_theme_change_repaints_compact_panel_canvases(self):
-        self.assertIn("fanCanvasCompact.requestPaint()", MAIN)
+        self.assertIn("compactFanCanvas.requestPaint()", MAIN)
         self.assertIn("textCanvasCompact.requestPaint()", MAIN)
 
     def test_main_dropdowns_use_widget_theme_colors(self):
@@ -192,6 +192,12 @@ class CompactUiRegressionTests(unittest.TestCase):
         self.assertIn("let iconTurnsPerSecond = rpm / kFanRevolutionsPerIconTurn", MAIN)
         self.assertEqual(MAIN.count("getIconRotationStep(parent.currentRpm)"), 2)
         self.assertNotIn("kMaxRpmForSpeedFactor", MAIN)
+
+    def test_selected_fan_icons_animate_from_independent_rpm_values(self):
+        self.assertIn("id: compactFanRepeater", MAIN)
+        self.assertIn("id: fullFanRepeater", MAIN)
+        self.assertEqual(MAIN.count("property real currentRpm: root.getFanRpmForRole(modelData)"), 2)
+        self.assertEqual(MAIN.count("getIconRotationStep(parent.currentRpm)"), 2)
 
     def test_compact_rpm_text_uses_same_gradient_palette_as_fan(self):
         compact = re.search(
@@ -249,7 +255,7 @@ class GraphRegressionTests(unittest.TestCase):
         self.assertIn('if (fanDisplayMode === 1) return ["CPU"]', MAIN)
         self.assertIn('if (fanDisplayMode === 2) return ["GPU"]', MAIN)
         self.assertIn('model: root.getSelectedFanRoles()', MAIN)
-        self.assertIn('Layout.preferredWidth: fanDisplayMode === 0 ? 145 : 95', MAIN)
+        self.assertIn('Layout.preferredWidth: fanDisplayMode === 0 ? 165 : 95', MAIN)
 
     def test_history_uses_one_minute_buckets(self):
         self.assertIn("readonly property int kHistoryBucketMs: 60000", MAIN)
