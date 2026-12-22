@@ -154,6 +154,17 @@ class CompactUiRegressionTests(unittest.TestCase):
         self.assertGreaterEqual(MAIN.count("popup.background: Rectangle"), 2)
         self.assertGreaterEqual(MAIN.count("border.color: root.colorAccentPurple"), 4)
 
+    def test_graph_style_is_independent_and_smooth_area_variant_is_available(self):
+        config = (ROOT / "package/contents/ui/ConfigGeneral.qml").read_text(encoding="utf-8")
+        self.assertIn('name="graphStyle" type="int"', CONFIG)
+        self.assertIn('<default>0</default>', CONFIG[CONFIG.index('name="graphStyle"'):])
+        self.assertIn('cfg_graphStyle: graphStyleComboBox.currentIndex', config)
+        self.assertIn('"Line with points", "Smooth line with area fill"', config)
+        self.assertIn('if (graphStyle === 1 && segment.length > 1)', MAIN)
+        self.assertIn('ctx.bezierCurveTo(', MAIN)
+        self.assertIn('ctx.globalAlpha = 0.18', MAIN)
+        self.assertIn('function onGraphStyleChanged()', MAIN)
+
     def test_refresh_icon_and_graph_grid_follow_selected_theme(self):
         self.assertIn('text: "↻"', MAIN)
         self.assertIn("color: root.colorAccentCyan", MAIN)
@@ -267,7 +278,7 @@ class GraphRegressionTests(unittest.TestCase):
         self.assertIn('id: fanPlotRepeater', MAIN)
         self.assertIn('model: root.getSelectedFanRoles()', MAIN)
         self.assertIn('let seriesColor = root.getFanBaseIconColor(modelData)', MAIN)
-        self.assertIn('root.getFanDisplayColorForRpm(modelData, rpm)', MAIN)
+        self.assertIn('root.getFanDisplayColorForRpm(modelData, point.rpm)', MAIN)
         self.assertIn('ctx.setLineDash([4, 3])', MAIN)
         self.assertIn('threshold === warningThreshold ? colorWarning : colorCritical', MAIN)
         self.assertIn('color: root.getFanTextColor(modelData)', MAIN)
@@ -311,7 +322,7 @@ class PackageSanityTests(unittest.TestCase):
         self.assertIn("Layout.maximumWidth: 230", config_ui)
 
     def test_metadata_version(self):
-        self.assertEqual(META["KPlugin"]["Version"], "2.1.2")
+        self.assertEqual(META["KPlugin"]["Version"], "2.2.0")
         self.assertEqual(META["KPlugin"]["Id"], "com.sexol123.acernitrofanmonitor")
 
     def test_config_xml_is_well_formed(self):

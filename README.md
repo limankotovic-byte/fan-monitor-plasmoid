@@ -36,6 +36,8 @@ Never enable `write_support` or run Plasma as root. The advanced provider offers
 
 The service installer verifies that the EC node can be read by root and returns exactly 256 bytes. It refuses to install unless `/sys/module/ec_sys/parameters/write_support` contains `N`.
 
+Graph rendering is independently selectable under **Appearance → Graph Style**. **Line with points** keeps the original graph. **Smooth line with area fill** adds a smooth curve and translucent fill like the supplied second reference. Both styles retain the selected widget theme, per-fan colors, thresholds, axes, time range and history.
+
 ## Install the widget
 
 Clone the official fork on the supported branch, then enter the checkout:
@@ -54,7 +56,7 @@ kpackagetool6 -t Plasma/Applet -i package
 Or install the included archive:
 
 ```sh
-kpackagetool6 -t Plasma/Applet -i acer-nitro-fan-monitor-2.1.2.plasmoid
+kpackagetool6 -t Plasma/Applet -i acer-nitro-fan-monitor-2.2.0.plasmoid
 ```
 
 The provider-selection installer can install/upgrade the widget and set up one sensor provider in one step. Run it as your desktop user, without `sudo`:
@@ -75,7 +77,7 @@ Provider switching checks the live state first. It keeps an existing provider ru
 Add **Acer Nitro Fan Monitor Plasmoid** from Plasma’s widget browser. When replacing an existing version, upgrade it with:
 
 ```sh
-kpackagetool6 -t Plasma/Applet -u acer-nitro-fan-monitor-2.1.2.plasmoid
+kpackagetool6 -t Plasma/Applet -u acer-nitro-fan-monitor-2.2.0.plasmoid
 ```
 
 Plasma can keep an already loaded QML instance after an upgrade. Restart the shell or remove and add the widget again to load the updated files. From a terminal, `plasmashell --replace` restarts the shell; the panel may briefly disappear while it reloads.

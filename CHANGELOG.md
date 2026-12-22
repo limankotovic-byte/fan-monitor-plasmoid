@@ -1,5 +1,10 @@
 # Changelog
 
+## [2.2.0] - 2026-12-22
+
+- Added a graph style selector independent from the widget theme.
+- Added a smooth per-fan line style with translucent area fill, matching the second supplied graph reference.
+
 ## Unreleased
 
 - Provider switching now validates the target before stopping a working provider, handles already-active and partial-install states, and documents the provider combination matrix.

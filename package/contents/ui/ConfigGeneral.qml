@@ -23,6 +23,7 @@ KCM.SimpleKCM {
     property alias cfg_warningThreshold: warningThresholdSpinBox.value
     property alias cfg_criticalThreshold: criticalThresholdSpinBox.value
     property alias cfg_themeIndex: themeComboBox.currentIndex
+    property alias cfg_graphStyle: graphStyleComboBox.currentIndex
     property alias cfg_enableAnimation: enableAnimationCheckBox.checked
     property alias cfg_temperatureWarning: temperatureWarningSpinBox.value
     property alias cfg_temperatureCritical: temperatureCriticalSpinBox.value
@@ -42,6 +43,14 @@ KCM.SimpleKCM {
             Layout.maximumWidth: 250
             Kirigami.FormData.label: "Widget Theme:"
             model: ["Utterly Sweet (Solid)", "Clean Window (Transparent)", "Utterly Sweet (Translucent)", "Acer Nitro (Red)", "NVIDIA (Green)", "Dark (Graphite)", "Light (Silver)"]
+        }
+
+        QQC2.ComboBox {
+            id: graphStyleComboBox
+            Layout.preferredWidth: 250
+            Layout.maximumWidth: 250
+            Kirigami.FormData.label: "Graph Style:"
+            model: ["Line with points", "Smooth line with area fill"]
         }
 
         QQC2.CheckBox {
@@ -298,7 +307,7 @@ KCM.SimpleKCM {
 
         QQC2.Label {
             Kirigami.FormData.label: "Version:"
-            text: "2.1.2"
+            text: "2.2.0"
         }
 
         QQC2.Label {

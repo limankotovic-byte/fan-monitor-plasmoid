@@ -98,6 +98,11 @@
             <default>3</default>
         </entry>
 
+        <entry name="graphStyle" type="int">
+            <label>Graph Style</label>
+            <default>0</default>
+        </entry>
+
         <entry name="enableAnimation" type="bool">
             <label>Enable Fan Animation</label>
             <default>false</default>

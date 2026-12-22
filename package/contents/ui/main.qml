@@ -68,6 +68,7 @@ PlasmoidItem {
 
     property int timeRange: plasmoid.configuration.timeRange || 2  // in hours
     property int themeIndex: plasmoid.configuration.themeIndex !== undefined ? plasmoid.configuration.themeIndex : 3
+    property int graphStyle: plasmoid.configuration.graphStyle !== undefined ? plasmoid.configuration.graphStyle : 0
     property bool enableAnimation: plasmoid.configuration.enableAnimation === true
     property var timeRangeOptions: [
         { "value": 2, "text": "2 hours", "points": 120 },
@@ -1112,38 +1113,73 @@ PlasmoidItem {
                                                     let seriesColor = root.getFanBaseIconColor(modelData)
                                                     let now = chartNow
                                                     let rangeMs = timeRange * 3600 * 1000
-                                                    let segmentOpen = false
-                                                    ctx.beginPath()
-                                                    ctx.lineWidth = 2.5
-                                                    ctx.lineJoin = "round"
-                                                    ctx.strokeStyle = seriesColor
+                                                    let segments = []
+                                                    let activeSegment = []
                                                     for (let i = 0; i < fanHistory.length; i++) {
                                                         let point = fanHistory[i]
                                                         let rpm = point[field]
                                                         if (rpm === undefined || rpm === null || rpm < 0) {
-                                                            segmentOpen = false
+                                                            if (activeSegment.length > 0) segments.push(activeSegment)
+                                                            activeSegment = []
                                                             continue
                                                         }
                                                         let ageMs = now - point.time
-                                                        let x = Math.max(0, Math.min(width, width - (ageMs / rangeMs) * width))
-                                                        let y = height - (Math.max(0, Math.min(kMaxRpmScale, rpm)) / kMaxRpmScale) * height
-                                                        if (segmentOpen) ctx.lineTo(x, y)
-                                                        else ctx.moveTo(x, y)
-                                                        segmentOpen = true
+                                                        activeSegment.push({
+                                                            x: Math.max(0, Math.min(width, width - (ageMs / rangeMs) * width)),
+                                                            y: height - (Math.max(0, Math.min(kMaxRpmScale, rpm)) / kMaxRpmScale) * height,
+                                                            rpm: rpm
+                                                        })
                                                     }
-                                                    ctx.stroke()
+                                                    if (activeSegment.length > 0) segments.push(activeSegment)
 
-                                                    for (let i = 0; i < fanHistory.length; i++) {
-                                                        let point = fanHistory[i]
-                                                        let rpm = point[field]
-                                                        if (rpm === undefined || rpm === null || rpm < 0) continue
-                                                        let ageMs = now - point.time
-                                                        let x = Math.max(0, Math.min(width, width - (ageMs / rangeMs) * width))
-                                                        let y = height - (Math.max(0, Math.min(kMaxRpmScale, rpm)) / kMaxRpmScale) * height
-                                                        ctx.fillStyle = root.getFanDisplayColorForRpm(modelData, rpm).toString()
+                                                    function traceSegment(points, smooth) {
                                                         ctx.beginPath()
-                                                        ctx.arc(x, y, 2.3, 0, Math.PI * 2)
-                                                        ctx.fill()
+                                                        ctx.moveTo(points[0].x, points[0].y)
+                                                        if (smooth && points.length > 2) {
+                                                            for (let p = 0; p < points.length - 1; p++) {
+                                                                let previous = points[Math.max(0, p - 1)]
+                                                                let start = points[p]
+                                                                let end = points[p + 1]
+                                                                let next = points[Math.min(points.length - 1, p + 2)]
+                                                                ctx.bezierCurveTo(
+                                                                    start.x + (end.x - previous.x) / 6,
+                                                                    start.y + (end.y - previous.y) / 6,
+                                                                    end.x - (next.x - start.x) / 6,
+                                                                    end.y - (next.y - start.y) / 6,
+                                                                    end.x,
+                                                                    end.y
+                                                                )
+                                                            }
+                                                        } else {
+                                                            for (let p = 1; p < points.length; p++) ctx.lineTo(points[p].x, points[p].y)
+                                                        }
+                                                    }
+
+                                                    ctx.lineWidth = 2.5
+                                                    ctx.lineJoin = "round"
+                                                    ctx.strokeStyle = seriesColor
+                                                    for (let segment of segments) {
+                                                        if (graphStyle === 1 && segment.length > 1) {
+                                                            traceSegment(segment, true)
+                                                            ctx.lineTo(segment[segment.length - 1].x, height)
+                                                            ctx.lineTo(segment[0].x, height)
+                                                            ctx.closePath()
+                                                            ctx.globalAlpha = 0.18
+                                                            ctx.fillStyle = seriesColor.toString()
+                                                            ctx.fill()
+                                                            ctx.globalAlpha = 1.0
+                                                            traceSegment(segment, true)
+                                                            ctx.stroke()
+                                                        } else {
+                                                            traceSegment(segment, false)
+                                                            ctx.stroke()
+                                                            for (let point of segment) {
+                                                                ctx.fillStyle = root.getFanDisplayColorForRpm(modelData, point.rpm).toString()
+                                                                ctx.beginPath()
+                                                                ctx.arc(point.x, point.y, 2.3, 0, Math.PI * 2)
+                                                                ctx.fill()
+                                                            }
+                                                        }
                                                     }
                                                 }
 
@@ -1201,6 +1237,7 @@ PlasmoidItem {
             function onThemeIndexChanged() {
                 fullView.requestGraphPaint()
             }
+            function onGraphStyleChanged() { fullView.requestGraphPaint() }
             function onWarningThresholdChanged() { fullView.requestGraphPaint() }
             function onCriticalThresholdChanged() { fullView.requestGraphPaint() }
             function onColorAccentCyanChanged() {
