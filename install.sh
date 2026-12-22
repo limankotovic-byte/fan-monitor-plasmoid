@@ -48,16 +48,32 @@ fi
 
 case "$provider" in
     service)
-        sudo "$script_dir/advanced/remove-hwmon-control-driver.sh"
         if ! sudo "$script_dir/system/install-readonly-ec-reader.sh"; then
             echo "Read-only provider setup failed. The widget package was not changed." >&2
             echo "Check EC/debugfs access and write_support=N, then retry with --service." >&2
             exit 1
         fi
+        if ! sudo "$script_dir/advanced/remove-hwmon-control-driver.sh"; then
+            echo "Read-only service is running, but the advanced provider could not be removed." >&2
+            echo "Both may be active; check for duplicate readings, then run the advanced removal script and rerun --service." >&2
+            exit 1
+        fi
         ;;
     advanced-driver)
-        sudo "$script_dir/system/remove-readonly-ec-reader.sh"
-        if ! sudo "$script_dir/advanced/install-hwmon-control-driver.sh"; then
+        if sudo test -d /sys/module/acer_nitro_ec_control; then
+            if sudo systemctl is-active --quiet acer-nitro-fan-control.service; then
+                echo "Advanced driver and control service are already active. Keeping them in place."
+                if ! sudo "$script_dir/system/remove-readonly-ec-reader.sh"; then
+                    echo "Advanced provider remains active, but the old reader could not be removed." >&2
+                    echo "Both providers may publish duplicate readings. Remove the reader, then rerun this script." >&2
+                    exit 1
+                fi
+            else
+                echo "Advanced driver is loaded but its control service is not active." >&2
+                echo "Keeping the current state. Inspect the service, or remove the driver before retrying." >&2
+                exit 1
+            fi
+        elif ! sudo "$script_dir/advanced/install-hwmon-control-driver.sh"; then
             echo "Advanced driver setup failed; attempting the read-only EC service as a fallback." >&2
             sudo "$script_dir/advanced/remove-hwmon-control-driver.sh" || true
             if sudo "$script_dir/system/install-readonly-ec-reader.sh"; then

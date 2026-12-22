@@ -50,10 +50,6 @@ if [ ! -e "$kernel_build/Makefile" ]; then
     echo "Install headers matching the running kernel ($kernel), then retry." >&2
     exit 1
 fi
-if systemctl is-active --quiet acer-nitro-ec-reader.service 2>/dev/null; then
-    echo "The EC reader service is active. Select the installer switch or remove it first." >&2
-    exit 1
-fi
 if [ -d /sys/module/acer_nitro_ec_control ]; then
     echo "The advanced driver is already loaded; refusing to replace a live EC module." >&2
     echo "Use sudo ./advanced/remove-hwmon-control-driver.sh, then retry." >&2
@@ -102,6 +98,16 @@ if ! LLVM="$llvm_arg" dkms install -m "$package" -v "$version" -k "$kernel"; the
     echo "DKMS built the module but could not install it for kernel $kernel." >&2
     echo "Check /var/lib/dkms/$package/$version/build/make.log and Secure Boot signing policy." >&2
     exit 1
+fi
+
+# Keep the existing read-only provider running while the driver compiles.
+# Stop/remove it only after the new module has built and installed cleanly.
+if systemctl is-active --quiet acer-nitro-ec-reader.service 2>/dev/null; then
+    echo "DKMS is ready; switching from the read-only reader to the advanced provider."
+    if ! "$script_dir/../system/remove-readonly-ec-reader.sh"; then
+        echo "Could not stop the old reader; leaving it available and refusing to load the driver." >&2
+        exit 1
+    fi
 fi
 
 install -D -o root -g root -m 0644 /dev/null \

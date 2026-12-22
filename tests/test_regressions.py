@@ -342,6 +342,21 @@ class AcerEcBackendTests(unittest.TestCase):
         self.assertIn("--advanced-driver", installer)
         self.assertIn("attempting the read-only EC service as a fallback", installer)
         self.assertIn("Both providers failed", installer)
+        self.assertIn("Advanced driver and control service are already active", installer)
+        self.assertIn("Advanced driver is loaded but its control service is not active", installer)
+
+    def test_provider_switch_validates_before_stopping_the_current_provider(self):
+        installer = (ROOT / "install.sh").read_text(encoding="utf-8")
+        service_install = installer.index('"$script_dir/system/install-readonly-ec-reader.sh"')
+        advanced_remove = installer.index('"$script_dir/advanced/remove-hwmon-control-driver.sh"', service_install)
+        self.assertLess(service_install, advanced_remove)
+
+        advanced = (ROOT / "advanced/install-hwmon-control-driver.sh").read_text(encoding="utf-8")
+        dkms_install = advanced.index('dkms install -m "$package"')
+        stop_reader = advanced.index('"$script_dir/../system/remove-readonly-ec-reader.sh"')
+        module_load = advanced.index('modprobe acer-nitro-ec-control')
+        self.assertLess(dkms_install, stop_reader)
+        self.assertLess(stop_reader, module_load)
 
     def test_installers_report_recovery_steps_for_common_failures(self):
         advanced = (ROOT / "advanced/install-hwmon-control-driver.sh").read_text(encoding="utf-8")

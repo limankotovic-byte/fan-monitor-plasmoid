@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Provider switching now validates the target before stopping a working provider, handles already-active and partial-install states, and documents the provider combination matrix.
+
 ## [2.1.2] - 2026-12-22
 
 - Added explicit installer fallback to the read-only EC service when advanced driver setup fails.

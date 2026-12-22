@@ -70,7 +70,7 @@ Choose the read-only EC reader service or the advanced hwmon driver and control 
 ./install.sh --advanced-driver
 ```
 
-Changing providers removes the other provider before installing the selected one, so the widget does not keep reading stale service data while the driver is selected.
+Provider switching checks the live state first. It keeps an existing provider running while the selected backend is validated; for advanced mode, the read-only reader is stopped only after DKMS builds and installs successfully. If the requested backend is already active, the script reuses it and cleans up the other provider. If a switch cannot complete, it reports whether one or both providers may still be active.
 
 Add **Acer Nitro Fan Monitor Plasmoid** from Plasma’s widget browser. When replacing an existing version, upgrade it with:
 
@@ -148,7 +148,17 @@ The **Appearance** section is first in widget settings. New instances use the **
 
 ### Provider installer fallbacks
 
-`./install.sh --advanced-driver` removes the read-only service, then tries to build/load the AN515-44 DKMS module and start the control service. If any advanced setup step fails, the script removes any partial advanced installation and tries to restore the read-only EC service automatically. If that fallback works, RPM monitoring stays available, while temperature/mode/manual controls remain unavailable. If both providers fail, the plasmoid package is left unchanged and the output names both sets of checks. Choose `./install.sh --service` to request only the read-only provider.
+`./install.sh --advanced-driver` builds and installs the AN515-44 DKMS module while the current reader can keep running. Once the build succeeds, it switches services and loads the module. If advanced setup fails, the script cleans partial advanced files and tries to start the read-only EC service. If that fallback works, RPM monitoring stays available, while temperature/mode/manual controls remain unavailable. If both providers fail, the plasmoid package is left unchanged and the output names both sets of checks. Choose `./install.sh --service` to request only the read-only provider.
+
+Provider state combinations are handled as follows:
+
+| State before install | `--service` | `--advanced-driver` |
+| --- | --- | --- |
+| Neither provider active | Validate and start the read-only service. | Validate/build/start advanced; if it fails, try the read-only fallback. |
+| Read-only service active | Revalidate/restart it; no gap in RPM readings. | Keep it running through DKMS build, then stop it only when the advanced module is ready. On failure, restart/retain read-only mode. |
+| Advanced driver and control service active | Start/verify the reader, then remove advanced. If removal fails, report that both may be active. | Keep advanced active and remove any leftover read-only service. |
+| Advanced module loaded but control service inactive | Start/verify read-only first, then attempt advanced removal; report both if module removal is blocked. | Stop without removing anything and ask for service diagnosis or explicit driver removal. |
+| Requested provider prerequisites fail | Keep the current provider and do not update the widget package. | Keep/restore read-only mode where possible; otherwise explain that both providers failed. |
 
 For advanced-driver failures:
 
