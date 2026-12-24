@@ -147,5 +147,18 @@
             <label>Show fan summary cards</label>
             <default>true</default>
         </entry>
+
+        <entry name="cornerRoundness" type="int">
+            <label>Corner roundness (0 = square, 100 = fully rounded)</label>
+            <default>35</default>
+            <min>0</min>
+            <max>100</max>
+        </entry>
+
+        <entry name="buttonStyle" type="int">
+            <label>Mode button style</label>
+            <default>0</default>
+        </entry>
+
     </group>
 </kcfg>

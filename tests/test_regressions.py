@@ -152,7 +152,7 @@ class CompactUiRegressionTests(unittest.TestCase):
 
     def test_main_dropdowns_use_widget_theme_colors(self):
         self.assertGreaterEqual(MAIN.count("popup.background: Rectangle"), 2)
-        self.assertGreaterEqual(MAIN.count("border.color: root.colorAccentPurple"), 4)
+        self.assertGreaterEqual(MAIN.count("border.color: root.controlBorder"), 4)
 
     def test_graph_style_is_independent_and_smooth_area_variant_is_available(self):
         config = (ROOT / "package/contents/ui/ConfigGeneral.qml").read_text(encoding="utf-8")
@@ -164,13 +164,13 @@ class CompactUiRegressionTests(unittest.TestCase):
         self.assertIn('ctx.bezierCurveTo(', MAIN)
         self.assertIn('ctx.globalAlpha = 0.18', MAIN)
         self.assertIn('if (graphStyle === 0 || graphStyle === 1)', MAIN)
-        self.assertIn('} else if (graphStyle === 3)', MAIN)
-        self.assertIn('color: graphStyle === 3 ? Qt.rgba(colorBgEnd.r', MAIN)
+        self.assertIn('} else if (systemGraph)', MAIN)
+        self.assertIn('(graphStyle === 3 ? Qt.rgba(colorBgEnd.r', MAIN)
         self.assertIn('ctx.strokeRect(0.5, 0.5', MAIN)
-        self.assertIn('} else if (graphStyle === 3 && segment.length > 1)', MAIN)
+        self.assertIn('} else if (systemGraph && segment.length > 1)', MAIN)
         self.assertIn('ctx.createLinearGradient(0, 0, 0, height)', MAIN)
-        self.assertIn('graphYAxisSteps: graphStyle === 3 ? 4 : kYAxisSteps', MAIN)
-        self.assertIn('visible: root.graphStyle !== 3', MAIN)
+        self.assertIn('graphYAxisSteps: systemGraph ? 4 : kYAxisSteps', MAIN)
+        self.assertIn('visible: !root.systemGraph', MAIN)
         self.assertIn('if (showGraphThresholds)', MAIN)
         self.assertIn('name="showGraphThresholds" type="bool"', CONFIG)
         self.assertIn('cfg_showGraphThresholds: graphThresholdsCheckBox.checked', config)
@@ -184,7 +184,7 @@ class CompactUiRegressionTests(unittest.TestCase):
 
     def test_sensor_status_is_aligned_under_connected_badge(self):
         badge_pos = MAIN.index('text: hasData ? "Connected" : "No Data"')
-        status_row_pos = MAIN.index('Item { Layout.preferredWidth: 34 }')
+        status_row_pos = MAIN.rindex('RowLayout {', badge_pos, MAIN.index('"Reading from " + sensorSources'))
         controls_pos = MAIN.index("// CONTROLS", badge_pos)
         self.assertGreater(status_row_pos, badge_pos)
         self.assertLess(status_row_pos, controls_pos)
@@ -344,7 +344,7 @@ class PackageSanityTests(unittest.TestCase):
         config_ui = (ROOT / "package/contents/ui/ConfigGeneral.qml").read_text(encoding="utf-8")
         self.assertIn("Layout.maximumWidth: 250", config_ui)
         self.assertIn("Layout.maximumWidth: 145", config_ui)
-        self.assertIn("Layout.maximumWidth: 125", config_ui)
+        self.assertIn("Layout.maximumWidth: 130", config_ui)
         self.assertIn("Layout.maximumWidth: 230", config_ui)
 
     def test_metadata_version(self):
@@ -578,6 +578,13 @@ class AcerEcBackendTests(unittest.TestCase):
 
 
 class Round2Tests(unittest.TestCase):
+    def test_plasma_system_theme_and_graph(self):
+        self.assertIn("themeIndex === 7 ? Kirigami.Theme.backgroundColor", MAIN)
+        self.assertIn("graphStyle === 4", MAIN)
+        cfg = (ROOT / "package/contents/ui/ConfigGeneral.qml").read_text()
+        self.assertIn("Plasma System (follows KDE theme)", cfg)
+        self.assertIn("Plasma System (flat, theme colors)", cfg)
+
     def test_new_display_options_declared_everywhere(self):
         xml = (ROOT / "package/contents/config/main.xml").read_text()
         cfg = (ROOT / "package/contents/ui/ConfigGeneral.qml").read_text()

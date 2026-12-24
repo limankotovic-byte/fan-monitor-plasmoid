@@ -12,6 +12,7 @@ import org.kde.plasma.plasma5support as P5Support
 PlasmoidItem {
     id: root
 
+    Plasmoid.backgroundHints: PlasmaCore.Types.DefaultBackground | PlasmaCore.Types.ConfigurableBackground
     preferredRepresentation: compactRepresentation
 
     // ==========================================
@@ -24,7 +25,8 @@ PlasmoidItem {
     readonly property int kMaxHistoryHours: 8         // Keep enough data for the widest graph range
     readonly property int kMaxHistoryPoints: 30000    // Covers 8 hours even at a 1-second poll interval
     readonly property int kYAxisSteps: 5              // Number of Y-axis grid divisions
-    readonly property int graphYAxisSteps: graphStyle === 3 ? 4 : kYAxisSteps
+    readonly property bool systemGraph: graphStyle === 3 || graphStyle === 4
+    readonly property int graphYAxisSteps: systemGraph ? 4 : kYAxisSteps
 
     // ==========================================
     // CONFIGURATION PROPERTIES
@@ -32,6 +34,57 @@ PlasmoidItem {
     property int updateInterval: plasmoid.configuration.updateInterval || 5000
     property bool showTemperature: plasmoid.configuration.showTemperature !== undefined
                                    ? plasmoid.configuration.showTemperature : true
+    property int cornerRoundness: plasmoid.configuration.cornerRoundness !== undefined
+                                  ? plasmoid.configuration.cornerRoundness : 35
+    // 0 = square corners, 100 = fully rounded ends (pill) on small elements.
+    function cornerRadius(h) {
+        return Math.round(cornerRoundness / 100 * Math.min(h / 2, 32))
+    }
+    property int buttonStyle: plasmoid.configuration.buttonStyle !== undefined
+                              ? plasmoid.configuration.buttonStyle : 0
+    property color controlFill: themeIndex === 7 ? Qt.rgba(colorTextMain.r, colorTextMain.g, colorTextMain.b, 0.08) : colorBgEnd
+    property color controlBorder: themeIndex === 7 ? Qt.rgba(colorTextMain.r, colorTextMain.g, colorTextMain.b, 0.25) : colorAccentPurple
+
+    // Mode button styles: 0 = filled accent, 1 = outline, 2 = flat system look.
+    function modeAccent(mode) {
+        if (mode === "factory") return themeIndex === 7 ? colorAccentPink : colorAccentPurple
+        if (mode === "smart") return colorAccentCyan
+        return colorCritical
+    }
+    // Flat style: KDE highlight in the Plasma System theme, otherwise the widget theme's own accent.
+    function flatAccent(mode) {
+        return themeIndex === 7 ? Kirigami.Theme.highlightColor : modeAccent(mode)
+    }
+    function contrastTextFor(c) {
+        let luma = 0.299 * c.r + 0.587 * c.g + 0.114 * c.b
+        return luma > 0.55 ? "#141418" : "#f4f0f7"
+    }
+    function modeFill(mode) {
+        let a = modeAccent(mode)
+        let active = fanControlMode === mode
+        if (buttonStyle === 1) return active ? Qt.rgba(a.r, a.g, a.b, 0.22) : "transparent"
+        if (buttonStyle === 2) return active ? flatAccent(mode)
+                                             : Qt.rgba(colorTextMain.r, colorTextMain.g, colorTextMain.b, 0.08)
+        return active ? a : Qt.rgba(a.r, a.g, a.b, 0.16)
+    }
+    function modeBorderColor(mode) {
+        let a = modeAccent(mode)
+        if (buttonStyle === 2) return fanControlMode === mode ? flatAccent(mode)
+                                                             : Qt.rgba(colorTextMain.r, colorTextMain.g, colorTextMain.b, 0.2)
+        return a
+    }
+    function modeBorderWidth(mode) {
+        return buttonStyle === 1 && fanControlMode === mode ? 2 : 1
+    }
+    function modeTextColor(mode) {
+        let active = fanControlMode === mode
+        if (buttonStyle === 1) return active ? modeAccent(mode) : colorTextMain
+        if (buttonStyle === 2) {
+            if (!active) return colorTextMain
+            return themeIndex === 7 ? Kirigami.Theme.highlightedTextColor : contrastTextFor(flatAccent(mode))
+        }
+        return active ? contrastTextFor(modeAccent(mode)) : colorTextMain
+    }
     property bool showFanCards: plasmoid.configuration.showFanCards !== undefined
                                 ? plasmoid.configuration.showFanCards : true
     property bool showFanNames: plasmoid.configuration.showFanNames !== undefined
@@ -102,15 +155,15 @@ PlasmoidItem {
     // ==========================================
     // THEME COLORS (original palettes plus Acer Nitro Red)
     // ==========================================
-    property color colorBgStart: themeIndex === 6 ? "#f3f6f9" : (themeIndex === 5 ? "#20252b" : (themeIndex === 4 ? "#202020" : (themeIndex === 3 ? "#291416" : "#2a1b3d")))
-    property color colorBgEnd: themeIndex === 6 ? "#dfe6ed" : (themeIndex === 5 ? "#111519" : (themeIndex === 4 ? "#101210" : (themeIndex === 3 ? "#140a0c" : "#1a0b2e")))
-    property color colorAccentPink: themeIndex === 6 ? "#294c70" : (themeIndex === 5 ? "#c6d5e3" : (themeIndex === 4 ? "#a8d84e" : (themeIndex === 3 ? "#ff7043" : "#ff75da")))
-    property color colorAccentPurple: themeIndex === 6 ? "#54469a" : (themeIndex === 5 ? "#758ba0" : (themeIndex === 4 ? "#5b8c00" : (themeIndex === 3 ? "#e51b23" : "#a05bff")))
-    property color colorAccentCyan: themeIndex === 6 ? "#007da8" : (themeIndex === 5 ? "#55c8f2" : (themeIndex === 4 ? "#76b900" : (themeIndex === 3 ? "#ff343b" : "#00e8ff")))
-    property color colorTextMain: themeIndex === 6 ? "#20252b" : "#f4f0f7"
-    property color colorWarning: themeIndex === 6 ? "#985600" : (themeIndex === 5 ? "#ffbf47" : "#ffb84d")
-    property color colorCritical: themeIndex === 6 ? "#c62828" : (themeIndex === 3 ? "#ff2633" : "#ff4757")
-    property color colorTextMuted: themeIndex === 6 ? "#485563" : (themeIndex === 5 ? "#aeb9c4" : (themeIndex === 4 ? "#aaaead" : (themeIndex === 3 ? "#c5aeb0" : "#a89fbb")))
+    property color colorBgStart: themeIndex === 7 ? Kirigami.Theme.backgroundColor : (themeIndex === 6 ? "#f3f6f9" : (themeIndex === 5 ? "#20252b" : (themeIndex === 4 ? "#202020" : (themeIndex === 3 ? "#291416" : "#2a1b3d"))))
+    property color colorBgEnd: themeIndex === 7 ? Kirigami.Theme.backgroundColor : (themeIndex === 6 ? "#dfe6ed" : (themeIndex === 5 ? "#111519" : (themeIndex === 4 ? "#101210" : (themeIndex === 3 ? "#140a0c" : "#1a0b2e"))))
+    property color colorAccentPink: themeIndex === 7 ? Kirigami.Theme.positiveTextColor : (themeIndex === 6 ? "#294c70" : (themeIndex === 5 ? "#c6d5e3" : (themeIndex === 4 ? "#a8d84e" : (themeIndex === 3 ? "#ff7043" : "#ff75da"))))
+    property color colorAccentPurple: themeIndex === 7 ? Kirigami.Theme.textColor : (themeIndex === 6 ? "#54469a" : (themeIndex === 5 ? "#758ba0" : (themeIndex === 4 ? "#5b8c00" : (themeIndex === 3 ? "#e51b23" : "#a05bff"))))
+    property color colorAccentCyan: themeIndex === 7 ? Kirigami.Theme.linkColor : (themeIndex === 6 ? "#007da8" : (themeIndex === 5 ? "#55c8f2" : (themeIndex === 4 ? "#76b900" : (themeIndex === 3 ? "#ff343b" : "#00e8ff"))))
+    property color colorTextMain: themeIndex === 7 ? Kirigami.Theme.textColor : (themeIndex === 6 ? "#20252b" : "#f4f0f7")
+    property color colorWarning: themeIndex === 7 ? Kirigami.Theme.neutralTextColor : (themeIndex === 6 ? "#985600" : (themeIndex === 5 ? "#ffbf47" : "#ffb84d"))
+    property color colorCritical: themeIndex === 7 ? Kirigami.Theme.negativeTextColor : (themeIndex === 6 ? "#c62828" : (themeIndex === 3 ? "#ff2633" : "#ff4757"))
+    property color colorTextMuted: themeIndex === 7 ? Kirigami.Theme.disabledTextColor : (themeIndex === 6 ? "#485563" : (themeIndex === 5 ? "#aeb9c4" : (themeIndex === 4 ? "#aaaead" : (themeIndex === 3 ? "#c5aeb0" : "#a89fbb"))))
 
     // ==========================================
     // HELPER FUNCTIONS
@@ -312,7 +365,7 @@ PlasmoidItem {
                         }
 
                         Text {
-                            visible: root.showFanSpeed && root.showCompactRpm
+                            visible: root.showCompactRpm
                             text: {
                                 let rpm = root.getFanRpmForRole(modelData)
                                 return rpm < 0 ? "---" : Math.round(rpm).toString()
@@ -369,6 +422,18 @@ PlasmoidItem {
         Layout.preferredWidth: 550
         Layout.preferredHeight: 700
 
+        readonly property var popupWindow: fullView.Window.window
+        readonly property bool inPopupWindow: popupWindow !== null
+                                              && popupWindow !== undefined
+                                              && (popupWindow instanceof PlasmaCore.AppletPopup
+                                                  || popupWindow instanceof PlasmaCore.Dialog)
+
+        // Expand themed backdrop into the Plasma popup's inner padding so no
+        // grey dialog margin frames the widget, leaving only the 1px outer edge.
+        function popupEdgeMargin(pad) {
+            return (typeof pad === "number" && pad > 1) ? -pad + 1 : 0
+        }
+
         function requestGraphPaint() {
             for (let i = 0; i < fanPlotRepeater.count; i++) {
                 let plot = fanPlotRepeater.itemAt(i)
@@ -378,21 +443,26 @@ PlasmoidItem {
 
         // Backdrop gradient to match Utterly Sweet
         Rectangle {
-            anchors.fill: parent
-            radius: 16
-            visible: themeIndex !== 1
+            anchors {
+                fill: parent
+                leftMargin: fullView.inPopupWindow ? fullView.popupEdgeMargin(fullView.popupWindow.leftPadding) : 0
+                rightMargin: fullView.inPopupWindow ? fullView.popupEdgeMargin(fullView.popupWindow.rightPadding) : 0
+                topMargin: fullView.inPopupWindow ? fullView.popupEdgeMargin(fullView.popupWindow.topPadding) : 0
+                bottomMargin: fullView.inPopupWindow ? fullView.popupEdgeMargin(fullView.popupWindow.bottomPadding) : 0
+            }
+            radius: fullView.inPopupWindow ? Math.max(0, Kirigami.Units.cornerRadius - 1) : root.cornerRadius(height)
+            visible: themeIndex !== 1 && themeIndex !== 7
             gradient: Gradient {
                 GradientStop { position: 0.0; color: colorBgStart }
                 GradientStop { position: 1.0; color: colorBgEnd }
             }
-            border.color: Qt.rgba(colorAccentPink.r, colorAccentPink.g, colorAccentPink.b, 0.3)
-            border.width: 1
-            opacity: themeIndex === 0 || themeIndex === 3 || themeIndex === 4 || themeIndex === 5 || themeIndex === 6 ? 0.9 : 0.5
+            border.width: 0
+            opacity: themeIndex === 0 || themeIndex === 3 || themeIndex === 4 || themeIndex === 5 || themeIndex === 6 ? 0.96 : 0.6
         }
 
         ColumnLayout {
             anchors.fill: parent
-            anchors.margins: 20
+            anchors.margins: fullView.inPopupWindow ? 10 : 18
             spacing: 16
 
             // HEADER
@@ -402,10 +472,10 @@ PlasmoidItem {
 
                 Text {
                     text: "Acer Nitro Fan Monitor"
-                    font.pixelSize: 20
+                    font.pixelSize: themeIndex === 7 ? 17 : 20
                     font.bold: true
                     font.family: "Inter, Noto Sans, sans-serif"
-                    color: colorAccentPink
+                    color: themeIndex === 7 ? colorTextMain : colorAccentPink
                     Layout.fillWidth: true
                 }
 
@@ -417,7 +487,7 @@ PlasmoidItem {
                                        : Qt.rgba(colorCritical.r, colorCritical.g, colorCritical.b, 0.15)
                         border.color: hasData ? colorAccentCyan : colorCritical
                         border.width: 1
-                        radius: 12
+                        radius: root.cornerRadius(height)
                         Layout.alignment: Qt.AlignRight
                         Layout.preferredWidth: statusText.width + 24
                         Layout.preferredHeight: 28
@@ -439,8 +509,6 @@ PlasmoidItem {
                 visible: lastError !== "" || sensorSources !== ""
                 Layout.fillWidth: true
                 spacing: 0
-
-                Item { Layout.preferredWidth: 34 }
 
                 PlasmaComponents3.Label {
                     text: lastError
@@ -473,9 +541,9 @@ PlasmoidItem {
                     Layout.preferredWidth: 140
                     model: timeRangeOptions.map(option => option.text)
                     background: Rectangle {
-                        radius: 5
-                        color: root.colorBgEnd
-                        border.color: root.colorAccentPurple
+                        radius: root.cornerRadius(height)
+                        color: root.controlFill
+                        border.color: root.controlBorder
                         border.width: 1
                     }
                     contentItem: Text {
@@ -502,9 +570,9 @@ PlasmoidItem {
                         }
                     }
                     popup.background: Rectangle {
-                        color: root.colorBgEnd
-                        border.color: root.colorAccentPurple
-                        radius: 5
+                        color: root.controlFill
+                        border.color: root.controlBorder
+                        radius: root.cornerRadius(height)
                     }
 
                     currentIndex: {
@@ -549,9 +617,9 @@ PlasmoidItem {
                         }
                     }
                     background: Rectangle {
-                        radius: 5
-                        color: root.colorBgEnd
-                        border.color: root.colorAccentPurple
+                        radius: root.cornerRadius(height)
+                        color: root.controlFill
+                        border.color: root.controlBorder
                         border.width: refreshButton.down ? 2 : 1
                     }
                     onClicked: {
@@ -578,9 +646,9 @@ PlasmoidItem {
                     model: ["Both fans", "CPU fan", "GPU fan"]
                     currentIndex: fanDisplayMode
                     background: Rectangle {
-                        radius: 5
-                        color: root.colorBgEnd
-                        border.color: root.colorAccentPurple
+                        radius: root.cornerRadius(height)
+                        color: root.controlFill
+                        border.color: root.controlBorder
                         border.width: 1
                     }
                     contentItem: Text {
@@ -607,9 +675,9 @@ PlasmoidItem {
                         }
                     }
                     popup.background: Rectangle {
-                        color: root.colorBgEnd
-                        border.color: root.colorAccentPurple
-                        radius: 5
+                        color: root.controlFill
+                        border.color: root.controlBorder
+                        radius: root.cornerRadius(height)
                     }
                     onCurrentIndexChanged: {
                         fanDisplayMode = currentIndex
@@ -633,7 +701,7 @@ PlasmoidItem {
                         required property string modelData
                         Layout.fillWidth: true
                         Layout.preferredHeight: 44
-                        radius: 8
+                        radius: root.cornerRadius(height)
                         color: Qt.rgba(colorAccentPurple.r, colorAccentPurple.g, colorAccentPurple.b, 0.12)
                         border.color: Qt.rgba(colorAccentPurple.r, colorAccentPurple.g, colorAccentPurple.b, 0.35)
 
@@ -644,7 +712,7 @@ PlasmoidItem {
                             Text {
                                 visible: root.showFanNames
                                 text: modelData + " fan"
-                                color: root.getFanTextColor(modelData)
+                                color: root.themeIndex === 7 ? root.colorTextMain : root.getFanTextColor(modelData)
                                 font.pixelSize: 13
                                 Layout.fillWidth: true
                             }
@@ -727,7 +795,7 @@ PlasmoidItem {
             Rectangle {
                 Layout.fillWidth: true
                 Layout.preferredHeight: 92
-                radius: 10
+                radius: root.cornerRadius(height)
                 color: Qt.rgba(colorAccentPurple.r, colorAccentPurple.g, colorAccentPurple.b, 0.10)
                 border.color: Qt.rgba(colorAccentPurple.r, colorAccentPurple.g, colorAccentPurple.b, 0.32)
 
@@ -809,7 +877,7 @@ PlasmoidItem {
                 Layout.fillWidth: true
                 Layout.preferredHeight: controlPanelColumn.implicitHeight + 24
                 Layout.minimumHeight: controlPanelColumn.implicitHeight + 24
-                radius: 10
+                radius: root.cornerRadius(height)
                 color: Qt.rgba(colorAccentPurple.r, colorAccentPurple.g, colorAccentPurple.b, 0.10)
                 border.color: Qt.rgba(colorAccentPurple.r, colorAccentPurple.g, colorAccentPurple.b, 0.32)
 
@@ -966,7 +1034,7 @@ PlasmoidItem {
                             palette.buttonText: root.colorTextMain
                             contentItem: Text {
                                 text: factoryModeButton.text
-                                color: root.colorTextMain
+                                color: root.modeTextColor("factory")
                                 opacity: factoryModeButton.enabled ? 1.0 : 0.55
                                 font.pixelSize: 12
                                 font.bold: true
@@ -978,9 +1046,10 @@ PlasmoidItem {
                                 implicitHeight: 30
                                 implicitWidth: 100
                                 opacity: factoryModeButton.enabled ? 1.0 : 0.55
-                                radius: 6
-                                color: root.fanControlMode === "factory" ? root.colorAccentPurple : Qt.rgba(root.colorAccentPurple.r, root.colorAccentPurple.g, root.colorAccentPurple.b, 0.16)
-                                border.color: root.colorAccentPurple
+                                radius: root.cornerRadius(height)
+                                color: root.modeFill("factory")
+                                border.color: root.modeBorderColor("factory")
+                                border.width: root.modeBorderWidth("factory")
                             }
                             onClicked: root.requestControl("mode", "factory")
                         }
@@ -994,7 +1063,7 @@ PlasmoidItem {
                             palette.buttonText: root.colorTextMain
                             contentItem: Text {
                                 text: smartModeButton.text
-                                color: root.colorTextMain
+                                color: root.modeTextColor("smart")
                                 opacity: smartModeButton.enabled ? 1.0 : 0.55
                                 font.pixelSize: 12
                                 font.bold: true
@@ -1006,9 +1075,10 @@ PlasmoidItem {
                                 implicitHeight: 30
                                 implicitWidth: 100
                                 opacity: smartModeButton.enabled ? 1.0 : 0.55
-                                radius: 6
-                                color: root.fanControlMode === "smart" ? root.colorAccentCyan : Qt.rgba(root.colorAccentCyan.r, root.colorAccentCyan.g, root.colorAccentCyan.b, 0.16)
-                                border.color: root.colorAccentCyan
+                                radius: root.cornerRadius(height)
+                                color: root.modeFill("smart")
+                                border.color: root.modeBorderColor("smart")
+                                border.width: root.modeBorderWidth("smart")
                             }
                             onClicked: root.requestControl("mode", "smart")
                         }
@@ -1022,7 +1092,7 @@ PlasmoidItem {
                             palette.buttonText: root.colorTextMain
                             contentItem: Text {
                                 text: turboModeButton.text
-                                color: root.colorTextMain
+                                color: root.modeTextColor("turbo")
                                 opacity: turboModeButton.enabled ? 1.0 : 0.55
                                 font.pixelSize: 12
                                 font.bold: true
@@ -1034,9 +1104,10 @@ PlasmoidItem {
                                 implicitHeight: 30
                                 implicitWidth: 100
                                 opacity: turboModeButton.enabled ? 1.0 : 0.55
-                                radius: 6
-                                color: root.fanControlMode === "turbo" ? root.colorCritical : Qt.rgba(root.colorCritical.r, root.colorCritical.g, root.colorCritical.b, 0.16)
-                                border.color: root.colorCritical
+                                radius: root.cornerRadius(height)
+                                color: root.modeFill("turbo")
+                                border.color: root.modeBorderColor("turbo")
+                                border.width: root.modeBorderWidth("turbo")
                             }
                             onClicked: root.requestControl("mode", "turbo")
                         }
@@ -1069,10 +1140,10 @@ PlasmoidItem {
                 Layout.fillWidth: true
                 Layout.fillHeight: true
                 Layout.minimumHeight: 200
-                color: graphStyle === 3 ? Qt.rgba(colorBgEnd.r, colorBgEnd.g, colorBgEnd.b, themeIndex === 1 ? 0.0 : 0.85) : (themeIndex === 1 ? "transparent" : Qt.rgba(0, 0, 0, 0.2))
-                border.color: graphStyle === 3 ? Qt.rgba(colorTextMuted.r, colorTextMuted.g, colorTextMuted.b, 0.45) : Qt.rgba(colorAccentPurple.r, colorAccentPurple.g, colorAccentPurple.b, 0.4)
-                border.width: themeIndex === 1 && graphStyle !== 3 ? 0 : 1
-                radius: graphStyle === 3 ? 6 : 12
+                color: graphStyle === 4 ? "transparent" : (graphStyle === 3 ? Qt.rgba(colorBgEnd.r, colorBgEnd.g, colorBgEnd.b, themeIndex === 1 ? 0.0 : 0.85) : (themeIndex === 1 || themeIndex === 7 ? "transparent" : Qt.rgba(0, 0, 0, 0.2)))
+                border.color: graphStyle === 4 ? Qt.rgba(colorTextMuted.r, colorTextMuted.g, colorTextMuted.b, 0.35) : (graphStyle === 3 ? Qt.rgba(colorTextMuted.r, colorTextMuted.g, colorTextMuted.b, 0.45) : Qt.rgba(colorAccentPurple.r, colorAccentPurple.g, colorAccentPurple.b, 0.4))
+                border.width: (themeIndex === 1 || themeIndex === 7) && !systemGraph ? 0 : 1
+                radius: root.cornerRadius(height)
 
                 ColumnLayout {
                     anchors.fill: parent
@@ -1111,7 +1182,7 @@ PlasmoidItem {
                                             Text {
                                                 visible: root.showFanNames && root.showGraphFanNames
                                                 text: modelData + " fan"
-                                                color: graphStyle === 3 ? root.colorTextMain : root.getFanTextColor(modelData)
+                                                color: systemGraph ? root.colorTextMain : root.getFanTextColor(modelData)
                                                 font.pixelSize: 12
                                                 font.bold: true
                                                 Layout.fillWidth: true
@@ -1123,7 +1194,7 @@ PlasmoidItem {
                                                     let rpm = getFanRpmForRole(modelData)
                                                     return rpm < 0 ? "--- RPM" : rpm + " RPM"
                                                 }
-                                                color: graphStyle === 3 ? root.colorTextMain : root.getFanTextColor(modelData)
+                                                color: systemGraph ? root.colorTextMain : root.getFanTextColor(modelData)
                                                 font.pixelSize: 12
                                                 font.bold: true
                                             }
@@ -1146,7 +1217,7 @@ PlasmoidItem {
                                                         anchors.rightMargin: 5
                                                         color: {
                                                             let rpm = kMaxRpmScale - index * (kMaxRpmScale / root.graphYAxisSteps)
-                                                            if (graphStyle === 3) return colorTextMuted
+                                                            if (systemGraph || themeIndex === 7) return colorTextMuted
                                                             if (rpm >= criticalThreshold) return colorCritical
                                                             if (rpm >= warningThreshold) return colorWarning
                                                             return colorAccentCyan
@@ -1181,7 +1252,7 @@ PlasmoidItem {
                                                             ctx.lineTo(x, height)
                                                             ctx.stroke()
                                                         }
-                                                    } else if (graphStyle === 3) {
+                                                    } else if (systemGraph) {
                                                         ctx.strokeStyle = Qt.rgba(colorTextMuted.r, colorTextMuted.g, colorTextMuted.b, 0.18)
                                                         ctx.lineWidth = 1
                                                         for (let i = 0; i <= kYAxisSteps; i++) {
@@ -1271,7 +1342,7 @@ PlasmoidItem {
                                                             ctx.globalAlpha = 1.0
                                                             traceSegment(segment, true)
                                                             ctx.stroke()
-                                                        } else if (graphStyle === 3 && segment.length > 1) {
+                                                        } else if (systemGraph && segment.length > 1) {
                                                             traceSegment(segment, false)
                                                             ctx.lineTo(segment[segment.length - 1].x, height)
                                                             ctx.lineTo(segment[0].x, height)
@@ -1286,7 +1357,7 @@ PlasmoidItem {
                                                         } else {
                                                             traceSegment(segment, false)
                                                             ctx.stroke()
-                                                            if (graphStyle !== 3) {
+                                                            if (!systemGraph) {
                                                                 for (let point of segment) {
                                                                     ctx.fillStyle = root.getFanDisplayColorForRpm(modelData, point.rpm).toString()
                                                                     ctx.beginPath()
@@ -1317,7 +1388,7 @@ PlasmoidItem {
 
                         // X-AXIS TIME LABELS
                         Item {
-                            visible: root.graphStyle !== 3
+                            visible: !root.systemGraph
                             Layout.fillWidth: true
                             Layout.preferredHeight: 20
 
@@ -1482,7 +1553,7 @@ PlasmoidItem {
         if (temperature >= temperatureWarning) return colorWarning
         let override = role === "CPU" ? cpuFanTextColor : role === "GPU" ? gpuFanTextColor : ""
         if (/^#(?:[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$/.test(override)) return override
-        return role === "CPU" ? colorAccentCyan : role === "GPU" ? colorAccentPink : colorAccentPurple
+        return role === "CPU" ? colorAccentCyan : role === "GPU" ? colorAccentPink : (themeIndex === 7 ? Kirigami.Theme.highlightColor : colorAccentPurple)
     }
 
     function requestControlStatus() {

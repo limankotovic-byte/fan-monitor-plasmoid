@@ -4,6 +4,10 @@
 
 - Wired "Show Fan Speeds" / "Show Fan Names" to cards, graphs and compact view; added options to hide fan names and RPM in graphs, RPM in the compact view, and the top fan cards.
 - KDE System Monitor graph style now follows the selected widget theme colors.
+- New "Plasma System" widget theme (uses the active KDE color scheme, no custom backdrop) and a matching flat "Plasma System" graph style.
+- Number fields in settings share one width and have left padding; panel RPM is controlled only by its own option.
+- New "Corner Roundness" setting (square corners to fully rounded).
+- Popup now fills the Plasma dialog edge-to-edge on themed palettes (removing the outer grey margin frame); configurable mode button style (filled, outline, flat); polished Plasma System theme (native-looking combos, link-color CPU, muted axes, plain title).
 - Fixed fan mode buttons being clipped by a fixed-height panel.
 - Control service: pick the control hwmon device when the read-only driver registers the same chip name.
 - Installer: refreshes control service files on re-run, waits for the control socket, no longer deletes the shared runtime directory, detects missing systemd, and offers a Plasma restart (`restart-plasma.sh`).
