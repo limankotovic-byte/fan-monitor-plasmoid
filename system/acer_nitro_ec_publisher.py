@@ -40,6 +40,7 @@ def read_fans(path=EC_PATH):
 def publish(fans, error=None, output=OUTPUT_PATH):
     payload = {"fans": fans, "timestamp": time.time(), "error": error}
     directory = os.path.dirname(output)
+    os.makedirs(directory, mode=0o755, exist_ok=True)
     fd, temporary = tempfile.mkstemp(prefix=".rpm-", dir=directory, text=True)
     try:
         with os.fdopen(fd, "w", encoding="utf-8") as stream:

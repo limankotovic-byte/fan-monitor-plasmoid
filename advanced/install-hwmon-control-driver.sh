@@ -6,7 +6,7 @@ if [ "$(id -u)" -ne 0 ]; then
     exit 1
 fi
 
-for command_name in cat dkms install modprobe depmod uname systemctl groupadd usermod getent grep id dirname; do
+for command_name in cat dkms install modprobe depmod uname getent grep id dirname; do
     if ! command -v "$command_name" >/dev/null 2>&1; then
         echo "Missing required command: $command_name" >&2
         exit 1
@@ -14,6 +14,11 @@ for command_name in cat dkms install modprobe depmod uname systemctl groupadd us
 done
 
 script_dir=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+. "$script_dir/../tools/init-helpers.sh"
+if [ "$(detect_init_system)" = unknown ]; then
+    echo "Unsupported init system (expected systemd, OpenRC, or runit)." >&2
+    exit 1
+fi
 driver_dir=$script_dir/driver
 kernel=$(uname -r)
 kernel_build=/lib/modules/$kernel/build
@@ -102,7 +107,7 @@ fi
 
 # Keep the existing read-only provider running while the driver compiles.
 # Stop/remove it only after the new module has built and installed cleanly.
-if systemctl is-active --quiet acer-nitro-ec-reader.service 2>/dev/null; then
+if service_is_active acer-nitro-ec-reader; then
     echo "DKMS is ready; switching from the read-only reader to the advanced provider."
     if ! "$script_dir/../system/remove-readonly-ec-reader.sh"; then
         echo "Could not stop the old reader; leaving it available and refusing to load the driver." >&2

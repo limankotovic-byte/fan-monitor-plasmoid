@@ -1,0 +1,19 @@
+#!/sbin/openrc-run
+description="Read-only Acer Nitro EC fan RPM publisher"
+command="/usr/bin/python3"
+command_args="/usr/libexec/acer-nitro-fan-monitor/ec-publisher.py"
+command_background=true
+pidfile="/run/acer-nitro-ec-reader.pid"
+
+depend() {
+    need localmount
+    after modules
+}
+
+start_pre() {
+    modprobe ec_sys write_support=0 >/dev/null 2>&1 || true
+    if [ ! -e /sys/kernel/debug/ec/ec0/io ] && [ -d /sys/kernel/debug ]; then
+        mount -t debugfs debugfs /sys/kernel/debug >/dev/null 2>&1 || true
+    fi
+    checkpath --directory --owner root:root --mode 0755 /run/acer-nitro-fan-monitor
+}

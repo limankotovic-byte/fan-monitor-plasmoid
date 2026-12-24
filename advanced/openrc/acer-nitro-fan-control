@@ -1,0 +1,16 @@
+#!/sbin/openrc-run
+description="Bounded Acer Nitro AN515-44 fan control service"
+command="/usr/bin/python3"
+command_args="-u /usr/libexec/acer-nitro-fan-monitor/fan_control_service.py"
+command_background=true
+pidfile="/run/acer-nitro-fan-control.pid"
+
+depend() {
+    need localmount
+    after modules
+}
+
+start_pre() {
+    modprobe acer-nitro-ec-control >/dev/null 2>&1 || true
+    checkpath --directory --owner root:acer-nitro-control --mode 0750 /run/acer-nitro-fan-monitor
+}

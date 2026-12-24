@@ -51,8 +51,8 @@ Check your model: `cat /sys/class/dmi/id/product_name`
 | --- | --- |
 | The widget | KDE Plasma 6, `kpackagetool6`, Python 3 |
 | Temperatures without EC access | `lm-sensors` (optional if hwmon already provides them) |
-| **Provider 1** (read-only RPM) | systemd, `/usr/bin/python3`, kernel module `ec_sys`, debugfs |
-| **Provider 2** (modes + manual control) | systemd, `dkms`, kernel headers matching `uname -r`, a compiler (GCC or LLVM/Clang for LLVM-built kernels), `sudo`. Secure Boot may require module signing |
+| **Provider 1** (read-only RPM) | systemd, OpenRC, or runit; `/usr/bin/python3`; kernel module `ec_sys`; debugfs |
+| **Provider 2** (modes + manual control) | systemd, OpenRC, or runit; `dkms`; kernel headers matching `uname -r`; a compiler (GCC or LLVM/Clang for LLVM-built kernels); `sudo`. Secure Boot may require module signing |
 
 Install dependencies (package names differ per distribution; only Debian/Ubuntu-family naming was used by the author, the others are provided as a guide and are untested):
 
@@ -90,7 +90,7 @@ cd acer-nitro-fan-monitor-plasmoid
 ./install.sh
 ```
 
-Run it as your normal user, **without** `sudo`; it asks for your password only for the system parts. The script:
+Run it as your normal user, **without** `sudo`; it asks for your password via `sudo` (or `doas`) only for the system parts. The script:
 
 1. asks which provider to install (or use `./install.sh --service` / `./install.sh --advanced-driver`);
 2. installs the provider (with a fallback to Provider 1 if the advanced build fails);
@@ -131,7 +131,11 @@ It uses `systemctl --user restart plasma-plasmashell.service` when available, an
 
 ### Distributions without systemd (OpenRC, runit, s6…)
 
-Providers ship as **systemd units only**. On other init systems `install.sh` detects this, installs just the widget and prints what to start manually:
+- **OpenRC** (Gentoo, Artix OpenRC, Alpine) and **runit** (Void Linux, Artix runit, Devuan) are **supported automatically** by `./install.sh` and the provider install/remove scripts (note: written for standard OpenRC/runit conventions, untested live by the author):
+  - OpenRC installs `/etc/init.d/acer-nitro-ec-reader` or `/etc/init.d/acer-nitro-fan-control` and enables it in the `default` runlevel.
+  - runit installs `/etc/sv/acer-nitro-ec-reader/run` or `/etc/sv/acer-nitro-fan-control/run` and links it into `/var/service`, `/etc/runit/runsvdir/default`, or `/etc/service`.
+  - Both services load their kernel module (`ec_sys` or `acer-nitro-ec-control`) in `start_pre` / `run` and set the `acer-nitro-control` group permissions on `/run/acer-nitro-fan-monitor/control.sock`.
+- On **other init systems** (s6, dinit, sysvinit), `install.sh` detects this, installs only the widget, and prints what to run manually:
 
 ```sh
 sudo python3 system/acer_nitro_ec_publisher.py          # Provider 1 (RPM)
@@ -139,8 +143,6 @@ sudo python3 system/acer_nitro_ec_publisher.py          # Provider 1 (RPM)
 # /usr/libexec/acer-nitro-fan-monitor/ and run as root:
 sudo python3 advanced/fan_control_service.py
 ```
-
-Autostart units for those init systems are not provided, and DKMS auto-install is not handled by the scripts. Contributions are welcome.
 
 ---
 

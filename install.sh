@@ -9,7 +9,7 @@ if [ "$(id -u)" -eq 0 ]; then
     echo "Run this script as your desktop user, without sudo." >&2
     exit 1
 fi
-if [ ! -f "$archive" ]; then
+if [ ! -f "$archive" ] || { command -v python3 >/dev/null 2>&1 && [ -f "$script_dir/tools/build_plasmoid.py" ] && [ -n "$(find "$script_dir/package" -type f -newer "$archive" 2>/dev/null | head -n 1)" ]; }; then
     if ! command -v python3 >/dev/null 2>&1; then
         echo "Plasmoid archive and Python 3 are missing; cannot build the package." >&2
         exit 1
@@ -27,7 +27,7 @@ if [ -z "$provider" ]; then
         "  1) Read-only EC reader service (no kernel module build)" \
         "  2) Advanced: Acer Nitro hwmon fan controls and temperature (DKMS)"
     printf 'Selection [1/2]: '
-    IFS= read -r choice
+    IFS= read -r choice || choice=""
     case "$choice" in
         1) provider=service ;;
         2) provider=advanced-driver ;;
@@ -41,17 +41,27 @@ else
     esac
 fi
 
-if ! command -v sudo >/dev/null 2>&1; then
-    echo "Missing sudo. Root is needed only for the selected sensor provider." >&2
+if command -v sudo >/dev/null 2>&1; then
+    root_cmd=sudo
+elif command -v doas >/dev/null 2>&1; then
+    root_cmd=doas
+else
+    echo "Missing sudo/doas. Root is needed only for the selected sensor provider." >&2
     exit 1
 fi
 
-# The sensor providers ship systemd units. On other init systems (OpenRC, runit, s6)
-# only the widget itself is installed; the root services must be set up manually.
-if ! command -v systemctl >/dev/null 2>&1 || [ ! -d /run/systemd/system ]; then
-    echo "systemd was not detected (OpenRC/runit/s6 or similar)." >&2
-    echo "Installing only the widget. The sensor/control services are shipped as systemd units," >&2
-    echo "so start them with your init system manually:" >&2
+run_as_root() {
+    "$root_cmd" "$@"
+}
+
+. "$script_dir/tools/init-helpers.sh"
+init_system=$(detect_init_system)
+
+# Supported service managers: systemd, OpenRC, and runit.
+# On other init systems (s6, dinit, sysvinit) install only the widget and print manual steps.
+if [ "$init_system" = unknown ]; then
+    echo "Unsupported init system detected (expected systemd, OpenRC, or runit)." >&2
+    echo "Installing only the widget. Start the background service manually with your init system:" >&2
     echo "  read-only RPM : python3 system/acer_nitro_ec_publisher.py   (as root)" >&2
     echo "  fan control   : python3 advanced/fan_control_service.py     (as root, after loading acer-nitro-ec-control)" >&2
     echo "  copy advanced/fan_control_*.py to /usr/libexec/acer-nitro-fan-monitor/ first." >&2
@@ -61,44 +71,44 @@ fi
 case "$provider" in
     manual) ;;
     service)
-        if ! sudo "$script_dir/system/install-readonly-ec-reader.sh"; then
+        if ! run_as_root "$script_dir/system/install-readonly-ec-reader.sh"; then
             echo "Read-only provider setup failed. The widget package was not changed." >&2
             echo "Check EC/debugfs access and write_support=N, then retry with --service." >&2
             exit 1
         fi
-        if ! sudo "$script_dir/advanced/remove-hwmon-control-driver.sh"; then
+        if ! run_as_root "$script_dir/advanced/remove-hwmon-control-driver.sh"; then
             echo "Read-only service is running, but the advanced provider could not be removed." >&2
             echo "Both may be active; check for duplicate readings, then run the advanced removal script and rerun --service." >&2
             exit 1
         fi
         ;;
     advanced-driver)
-        if sudo test -d /sys/module/acer_nitro_ec_control; then
-            if sudo systemctl is-active --quiet acer-nitro-fan-control.service; then
+        if run_as_root test -d /sys/module/acer_nitro_ec_control; then
+            if run_as_root sh -c '. "$1" && service_is_active acer-nitro-fan-control' sh "$script_dir/tools/init-helpers.sh"; then
                 echo "Advanced driver is already loaded. Refreshing the control service files."
-                if ! sudo "$script_dir/advanced/install-control-service.sh"; then
+                if ! run_as_root "$script_dir/advanced/install-control-service.sh"; then
                     echo "Control service update failed; see messages above." >&2
                     exit 1
                 fi
-                if ! sudo "$script_dir/system/remove-readonly-ec-reader.sh"; then
+                if ! run_as_root "$script_dir/system/remove-readonly-ec-reader.sh"; then
                     echo "Advanced provider remains active, but the old reader could not be removed." >&2
                     echo "Both providers may publish duplicate readings. Remove the reader, then rerun this script." >&2
                     exit 1
                 fi
             else
                 echo "Advanced driver is loaded but its control service is not active; starting it."
-                if ! sudo "$script_dir/advanced/install-control-service.sh"; then
+                if ! run_as_root "$script_dir/advanced/install-control-service.sh"; then
                     echo "Control service could not be started; see messages above." >&2
                     exit 1
                 fi
-                if ! sudo "$script_dir/system/remove-readonly-ec-reader.sh"; then
+                if ! run_as_root "$script_dir/system/remove-readonly-ec-reader.sh"; then
                     echo "Old reader could not be removed; duplicate readings are possible." >&2
                 fi
             fi
-        elif ! sudo "$script_dir/advanced/install-hwmon-control-driver.sh"; then
+        elif ! run_as_root "$script_dir/advanced/install-hwmon-control-driver.sh"; then
             echo "Advanced driver setup failed; attempting the read-only EC service as a fallback." >&2
-            sudo "$script_dir/advanced/remove-hwmon-control-driver.sh" || true
-            if sudo "$script_dir/system/install-readonly-ec-reader.sh"; then
+            run_as_root "$script_dir/advanced/remove-hwmon-control-driver.sh" || true
+            if run_as_root "$script_dir/system/install-readonly-ec-reader.sh"; then
                 provider=service
                 echo "Fallback succeeded. RPM monitoring is available; manual controls and EC temperatures are unavailable." >&2
             else

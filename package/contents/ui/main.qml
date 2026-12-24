@@ -793,6 +793,7 @@ PlasmoidItem {
             }
 
             Rectangle {
+                visible: root.showTemperature
                 Layout.fillWidth: true
                 Layout.preferredHeight: 92
                 radius: root.cornerRadius(height)
@@ -823,6 +824,7 @@ PlasmoidItem {
                                     elide: Text.ElideRight
                                 }
                                 Text {
+                                    visible: modelData === "Motherboard (EC)" || root.showFanSpeed
                                     text: {
                                         if (modelData === "Motherboard (EC)") return "System temperature"
                                         let rpm = root.getFanRpmForRole(modelData)

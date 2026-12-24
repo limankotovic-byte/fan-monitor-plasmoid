@@ -1,0 +1,9 @@
+#!/bin/sh
+exec 2>&1
+modprobe ec_sys write_support=0 >/dev/null 2>&1 || true
+if [ ! -e /sys/kernel/debug/ec/ec0/io ] && [ -d /sys/kernel/debug ]; then
+    mount -t debugfs debugfs /sys/kernel/debug >/dev/null 2>&1 || true
+fi
+mkdir -p /run/acer-nitro-fan-monitor
+chmod 0755 /run/acer-nitro-fan-monitor
+exec /usr/bin/python3 -u /usr/libexec/acer-nitro-fan-monitor/ec-publisher.py

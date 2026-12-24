@@ -601,6 +601,25 @@ class Round2Tests(unittest.TestCase):
         self.assertTrue((ROOT / "restart-plasma.sh").is_file())
         self.assertIn("restart-plasma.sh", (ROOT / "install.sh").read_text())
 
+    def test_openrc_and_runit_services_present_and_wired(self):
+        for rel in (
+            "tools/init-helpers.sh",
+            "system/openrc/acer-nitro-ec-reader",
+            "system/runit/acer-nitro-ec-reader/run",
+            "advanced/openrc/acer-nitro-fan-control",
+            "advanced/runit/acer-nitro-fan-control/run",
+        ):
+            self.assertTrue((ROOT / rel).is_file(), f"Missing {rel}")
+        self.assertIn("openrc)", SERVICE_INSTALLER)
+        self.assertIn("runit)", SERVICE_INSTALLER)
+        control_installer = (ROOT / "advanced/install-control-service.sh").read_text(encoding="utf-8")
+        self.assertIn("openrc)", control_installer)
+        self.assertIn("runit)", control_installer)
+        publisher = (ROOT / "system/acer_nitro_ec_publisher.py").read_text(encoding="utf-8")
+        self.assertIn("os.makedirs(directory", publisher)
+        control_service = (ROOT / "advanced/fan_control_service.py").read_text(encoding="utf-8")
+        self.assertIn("_apply_control_permissions", control_service)
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

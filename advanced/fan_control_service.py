@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Bounded local control API for the AN515-44 hwmon driver."""
 
+import grp
 import json
 import os
 from pathlib import Path
@@ -35,8 +36,13 @@ def find_hwmon(root="/sys/class/hwmon"):
     if len(matches) > 1:
         # The read-only acer-nitro-ec driver registers the same chip name;
         # only the control driver's platform device is writable by design.
-        control = [m for m in matches
-                   if (m / "device").resolve().name == "acer-nitro-ec-control"]
+        control = []
+        for m in matches:
+            try:
+                if (m / "device").resolve().name == "acer-nitro-ec-control":
+                    control.append(m)
+            except OSError:
+                continue
         if len(control) == 1:
             matches = control
     if len(matches) != 1:
@@ -157,9 +163,22 @@ def dispatch(request, smart_state):
     raise ValueError("unsupported action")
 
 
+def _apply_control_permissions(path, mode):
+    os.chmod(path, mode)
+    if os.geteuid() != 0:
+        return
+    try:
+        gid = grp.getgrnam("acer-nitro-control").gr_gid
+    except KeyError:
+        return
+    os.chown(path, 0, gid)
+
+
 def serve():
     global stop_requested
-    Path(SOCKET_PATH).parent.mkdir(mode=0o750, parents=True, exist_ok=True)
+    socket_dir = Path(SOCKET_PATH).parent
+    socket_dir.mkdir(mode=0o750, parents=True, exist_ok=True)
+    _apply_control_permissions(str(socket_dir), 0o750)
     try:
         os.unlink(SOCKET_PATH)
     except FileNotFoundError:
@@ -168,7 +187,7 @@ def serve():
     last_smart = 0.0
     server = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
     server.bind(SOCKET_PATH)
-    os.chmod(SOCKET_PATH, 0o660)
+    _apply_control_permissions(SOCKET_PATH, 0o660)
     server.listen(8)
     server.settimeout(1.0)
     signal.signal(signal.SIGTERM, request_stop)

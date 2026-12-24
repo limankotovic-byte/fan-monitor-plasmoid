@@ -51,8 +51,8 @@
 | --- | --- |
 | Виджет | KDE Plasma 6, `kpackagetool6`, Python 3 |
 | Температуры без доступа к EC | `lm-sensors` (необязательно, если их уже даёт hwmon) |
-| **Провайдер 1** (RPM, только чтение) | systemd, `/usr/bin/python3`, модуль ядра `ec_sys`, debugfs |
-| **Провайдер 2** (режимы + ручное управление) | systemd, `dkms`, заголовки ядра под `uname -r`, компилятор (GCC или LLVM/Clang для ядер, собранных LLVM), `sudo`. При Secure Boot может понадобиться подпись модуля |
+| **Провайдер 1** (RPM, только чтение) | systemd, OpenRC или runit; `/usr/bin/python3`; модуль ядра `ec_sys`; debugfs |
+| **Провайдер 2** (режимы + ручное управление) | systemd, OpenRC или runit; `dkms`; заголовки ядра под `uname -r`; компилятор (GCC или LLVM/Clang для ядер, собранных LLVM); `sudo`. При Secure Boot может понадобиться подпись модуля |
 
 Установка зависимостей (названия пакетов зависят от дистрибутива; автор использовал только семейство Debian/Ubuntu, остальное — ориентир, не проверено):
 
@@ -90,7 +90,7 @@ cd acer-nitro-fan-monitor-plasmoid
 ./install.sh
 ```
 
-Запускайте от обычного пользователя, **без** `sudo`: пароль спросят только для системных частей. Скрипт:
+Запускайте от обычного пользователя, **без** `sudo`: пароль спросят через `sudo` (или `doas`) только для системных частей. Скрипт:
 
 1. спрашивает провайдера (или `./install.sh --service` / `./install.sh --advanced-driver`);
 2. устанавливает провайдер (при сбое сборки продвинутого — откат на Провайдер 1);
@@ -131,7 +131,11 @@ sudo ./advanced/install-hwmon-control-driver.sh    # Провайдер 2
 
 ### Дистрибутивы без systemd (OpenRC, runit, s6…)
 
-Провайдеры поставляются **только как unit-файлы systemd**. На других init-системах `install.sh` это определит, поставит только виджет и подскажет, что запустить вручную:
+- **OpenRC** (Gentoo, Artix OpenRC, Alpine) и **runit** (Void Linux, Artix runit, Devuan) **поддерживаются автоматически** скриптом `./install.sh` и установщиками/удалителями провайдеров (написано по стандартным путям OpenRC/runit, на реальной системе автором не проверялось):
+  - Для OpenRC ставятся `/etc/init.d/acer-nitro-ec-reader` или `/etc/init.d/acer-nitro-fan-control` и добавляются в уровень запуска `default`.
+  - Для runit ставятся `/etc/sv/acer-nitro-ec-reader/run` или `/etc/sv/acer-nitro-fan-control/run` и симлинк в `/var/service`, `/etc/runit/runsvdir/default` или `/etc/service`.
+  - Службы сами подгружают свой модуль ядра (`ec_sys` или `acer-nitro-ec-control`) перед запуском, а сервис управления сам выставляет права группы `acer-nitro-control` на `/run/acer-nitro-fan-monitor/control.sock`.
+- На **других init-системах** (s6, dinit, sysvinit) `install.sh` это определит, поставит только виджет и подскажет, что запустить вручную:
 
 ```sh
 sudo python3 system/acer_nitro_ec_publisher.py          # Провайдер 1 (RPM)
@@ -139,8 +143,6 @@ sudo python3 system/acer_nitro_ec_publisher.py          # Провайдер 1 (
 # /usr/libexec/acer-nitro-fan-monitor/ и запустите от root:
 sudo python3 advanced/fan_control_service.py
 ```
-
-Автозапуск для этих init-систем не предусмотрен, автоустановка DKMS скриптами не обрабатывается. Pull request'ы приветствуются.
 
 ---
 

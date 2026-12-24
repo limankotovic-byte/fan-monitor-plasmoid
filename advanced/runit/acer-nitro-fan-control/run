@@ -1,0 +1,7 @@
+#!/bin/sh
+exec 2>&1
+modprobe acer-nitro-ec-control >/dev/null 2>&1 || true
+mkdir -p /run/acer-nitro-fan-monitor
+chown root:acer-nitro-control /run/acer-nitro-fan-monitor 2>/dev/null || true
+chmod 0750 /run/acer-nitro-fan-monitor
+exec /usr/bin/python3 -u /usr/libexec/acer-nitro-fan-monitor/fan_control_service.py

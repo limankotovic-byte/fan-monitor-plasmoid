@@ -10,7 +10,7 @@
 - Popup now fills the Plasma dialog edge-to-edge on themed palettes (removing the outer grey margin frame); configurable mode button style (filled, outline, flat); polished Plasma System theme (native-looking combos, link-color CPU, muted axes, plain title).
 - Fixed fan mode buttons being clipped by a fixed-height panel.
 - Control service: pick the control hwmon device when the read-only driver registers the same chip name.
-- Installer: refreshes control service files on re-run, waits for the control socket, no longer deletes the shared runtime directory, detects missing systemd, and offers a Plasma restart (`restart-plasma.sh`).
+- Installer: refreshes control service files on re-run, waits for the control socket, no longer deletes the shared runtime directory, supports systemd, OpenRC, and runit services (with manual fallback for other init systems), and offers a Plasma restart (`restart-plasma.sh`).
 - Control status polling starts immediately and cannot get stuck pending.
 
 ## [2.4.9] - 2026-12-22
