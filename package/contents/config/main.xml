@@ -18,6 +18,11 @@
             <default>true</default>
         </entry>
 
+        <entry name="showFanNames" type="bool">
+            <label>Show Fan Names</label>
+            <default>true</default>
+        </entry>
+
         <entry name="fanDisplayMode" type="int">
             <label>Fans to Display</label>
             <default>0</default>
@@ -89,8 +94,13 @@
         </entry>
 
         <entry name="timeRange" type="int">
-            <label>Time Range for Chart (hours)</label>
-            <default>2</default>
+            <label>Time Range for Chart (minutes)</label>
+            <default>120</default>
+        </entry>
+
+        <entry name="timeRangeUnitVersion" type="int">
+            <label>Time Range Unit Version</label>
+            <default>0</default>
         </entry>
         
         <entry name="themeIndex" type="int">
@@ -100,12 +110,42 @@
 
         <entry name="graphStyle" type="int">
             <label>Graph Style</label>
-            <default>0</default>
+            <default>1</default>
+        </entry>
+
+        <entry name="showGraphs" type="bool">
+            <label>Show Graphs</label>
+            <default>true</default>
+        </entry>
+
+        <entry name="showGraphThresholds" type="bool">
+            <label>Show RPM Threshold Lines</label>
+            <default>true</default>
         </entry>
 
         <entry name="enableAnimation" type="bool">
             <label>Enable Fan Animation</label>
             <default>false</default>
+        </entry>
+
+        <entry name="showCompactRpm" type="bool">
+            <label>Show RPM in compact view</label>
+            <default>true</default>
+        </entry>
+
+        <entry name="showGraphFanNames" type="bool">
+            <label>Show fan names in graphs</label>
+            <default>true</default>
+        </entry>
+
+        <entry name="showGraphRpm" type="bool">
+            <label>Show RPM in graphs</label>
+            <default>true</default>
+        </entry>
+
+        <entry name="showFanCards" type="bool">
+            <label>Show fan summary cards</label>
+            <default>true</default>
         </entry>
     </group>
 </kcfg>

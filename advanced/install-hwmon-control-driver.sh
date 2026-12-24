@@ -148,26 +148,4 @@ if [ "$found" != true ]; then
     exit 1
 fi
 
-desktop_user=${SUDO_USER:-}
-if [ -z "$desktop_user" ] || [ "$desktop_user" = root ] || ! id "$desktop_user" >/dev/null 2>&1; then
-    echo "Run via sudo from the desktop account so the control group can be assigned." >&2
-    exit 1
-fi
-if ! getent group acer-nitro-control >/dev/null 2>&1; then
-    groupadd --system acer-nitro-control
-fi
-usermod -aG acer-nitro-control "$desktop_user"
-install -d -o root -g root -m 0755 /usr/libexec/acer-nitro-fan-monitor
-install -o root -g root -m 0755 "$script_dir/fan_control_service.py" \
-    /usr/libexec/acer-nitro-fan-monitor/fan_control_service.py
-install -o root -g root -m 0755 "$script_dir/fan_control_client.py" \
-    /usr/libexec/acer-nitro-fan-monitor/fan_control_client.py
-install -D -o root -g root -m 0644 "$script_dir/acer-nitro-fan-control.service" \
-    /etc/systemd/system/acer-nitro-fan-control.service
-systemctl daemon-reload
-systemctl enable --now acer-nitro-fan-control.service
-if ! systemctl is-active --quiet acer-nitro-fan-control.service; then
-    systemctl --no-pager -n 40 status acer-nitro-fan-control.service >&2 || true
-    exit 1
-fi
-echo "Added $desktop_user to acer-nitro-control; log out and back in to enable widget controls."
+"$script_dir/install-control-service.sh"

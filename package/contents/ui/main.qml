@@ -21,10 +21,10 @@ PlasmoidItem {
     readonly property int kAnimationFpsInterval: 33   // Smooth animation, about 30 FPS
     readonly property int kIdleUpdateInterval: 30000  // Sensor poll interval when panel is closed
     readonly property int kChartRefreshInterval: 30000 // Chart horizontal-slide refresh (ms)
-    readonly property int kHistoryBucketMs: 60000     // Store one graph bucket per minute
     readonly property int kMaxHistoryHours: 8         // Keep enough data for the widest graph range
-    readonly property int kMaxHistoryPoints: 480      // 8 hours at one point per minute
+    readonly property int kMaxHistoryPoints: 30000    // Covers 8 hours even at a 1-second poll interval
     readonly property int kYAxisSteps: 5              // Number of Y-axis grid divisions
+    readonly property int graphYAxisSteps: graphStyle === 3 ? 4 : kYAxisSteps
 
     // ==========================================
     // CONFIGURATION PROPERTIES
@@ -32,6 +32,10 @@ PlasmoidItem {
     property int updateInterval: plasmoid.configuration.updateInterval || 5000
     property bool showTemperature: plasmoid.configuration.showTemperature !== undefined
                                    ? plasmoid.configuration.showTemperature : true
+    property bool showFanCards: plasmoid.configuration.showFanCards !== undefined
+                                ? plasmoid.configuration.showFanCards : true
+    property bool showFanNames: plasmoid.configuration.showFanNames !== undefined
+                                ? plasmoid.configuration.showFanNames : true
     property bool showFanSpeed: plasmoid.configuration.showFanSpeed !== undefined
                                 ? plasmoid.configuration.showFanSpeed : true
     property int fanDisplayMode: plasmoid.configuration.fanDisplayMode !== undefined
@@ -47,6 +51,12 @@ PlasmoidItem {
     property string gpuFanIconColor: plasmoid.configuration.gpuFanIconColor || ""
     property string cpuFanTextColor: plasmoid.configuration.cpuFanTextColor || ""
     property string gpuFanTextColor: plasmoid.configuration.gpuFanTextColor || ""
+    property bool showCompactRpm: plasmoid.configuration.showCompactRpm !== undefined
+                                  ? plasmoid.configuration.showCompactRpm : true
+    property bool showGraphFanNames: plasmoid.configuration.showGraphFanNames !== undefined
+                                     ? plasmoid.configuration.showGraphFanNames : true
+    property bool showGraphRpm: plasmoid.configuration.showGraphRpm !== undefined
+                                ? plasmoid.configuration.showGraphRpm : true
     property string fanSpeedUnit: plasmoid.configuration.fanSpeedUnit || "RPM"
     property int warningThreshold: plasmoid.configuration.warningThreshold || 3000
     property int criticalThreshold: plasmoid.configuration.criticalThreshold || 4000
@@ -63,17 +73,30 @@ PlasmoidItem {
     property string sensorSources: ""
 
     property var fanHistory: []
-    property real _lastHistoryTime: 0
     property real chartNow: Date.now()
 
-    property int timeRange: plasmoid.configuration.timeRange || 2  // in hours
+    // Older releases stored 2/5/8 hours. Convert those values once on load;
+    // current settings store range in minutes for short windows as well.
+    property int timeRange: {
+        let configured = plasmoid.configuration.timeRange || 2
+        let legacyHours = plasmoid.configuration.timeRangeUnitVersion < 1
+        return legacyHours && [2, 5, 8].indexOf(configured) >= 0 ? configured * 60 : configured
+    } // minutes
     property int themeIndex: plasmoid.configuration.themeIndex !== undefined ? plasmoid.configuration.themeIndex : 3
-    property int graphStyle: plasmoid.configuration.graphStyle !== undefined ? plasmoid.configuration.graphStyle : 0
+    property int graphStyle: plasmoid.configuration.graphStyle !== undefined ? plasmoid.configuration.graphStyle : 1
+    property bool showGraphs: plasmoid.configuration.showGraphs !== false
+    property bool showGraphThresholds: plasmoid.configuration.showGraphThresholds !== undefined ? plasmoid.configuration.showGraphThresholds : true
     property bool enableAnimation: plasmoid.configuration.enableAnimation === true
     property var timeRangeOptions: [
-        { "value": 2, "text": "2 hours", "points": 120 },
-        { "value": 5, "text": "5 hours", "points": 300 },
-        { "value": 8, "text": "8 hours", "points": 480 }
+        { "value": 1, "text": "60 seconds" },
+        { "value": 5, "text": "5 minutes" },
+        { "value": 10, "text": "10 minutes" },
+        { "value": 15, "text": "15 minutes" },
+        { "value": 30, "text": "30 minutes" },
+        { "value": 60, "text": "1 hour" },
+        { "value": 120, "text": "2 hours" },
+        { "value": 300, "text": "5 hours" },
+        { "value": 480, "text": "8 hours" }
     ]
 
     // ==========================================
@@ -289,6 +312,7 @@ PlasmoidItem {
                         }
 
                         Text {
+                            visible: root.showFanSpeed && root.showCompactRpm
                             text: {
                                 let rpm = root.getFanRpmForRole(modelData)
                                 return rpm < 0 ? "---" : Math.round(rpm).toString()
@@ -436,6 +460,7 @@ PlasmoidItem {
                 Layout.fillWidth: true
 
                 Text {
+                    visible: root.showGraphs
                     text: "Range:"
                     font.pixelSize: 13
                     color: colorAccentPurple
@@ -444,6 +469,7 @@ PlasmoidItem {
 
                 QQC2.ComboBox {
                     id: timeRangeCombo
+                    visible: root.showGraphs
                     Layout.preferredWidth: 140
                     model: timeRangeOptions.map(option => option.text)
                     background: Rectangle {
@@ -595,6 +621,7 @@ PlasmoidItem {
             }
 
             RowLayout {
+                visible: root.showFanCards
                 Layout.fillWidth: true
                 spacing: 10
 
@@ -615,6 +642,7 @@ PlasmoidItem {
                             anchors.leftMargin: 12
                             anchors.rightMargin: 12
                             Text {
+                                visible: root.showFanNames
                                 text: modelData + " fan"
                                 color: root.getFanTextColor(modelData)
                                 font.pixelSize: 13
@@ -681,6 +709,7 @@ PlasmoidItem {
                                 }
 
                                 Text {
+                                    visible: root.showFanSpeed
                                     text: {
                                         let rpm = root.getFanRpmForRole(modelData)
                                         return rpm < 0 ? "--- RPM" : rpm + " RPM"
@@ -747,24 +776,25 @@ PlasmoidItem {
                                         font.pixelSize: 15
                                         font.bold: true
                                     }
-                                    QQC2.ProgressBar {
+                                    Item {
                                         id: temperatureProgress
                                         Layout.fillWidth: true
-                                        from: 0
-                                        to: 100
-                                        value: Math.max(0, Math.min(100, root.getFanTemperature(modelData === "Motherboard (EC)" ? "Motherboard" : modelData)))
-                                        background: Rectangle {
-                                            implicitHeight: 6
+                                        Layout.preferredHeight: 8
+                                        property real normalizedValue: Math.max(0, Math.min(1, root.getFanTemperature(modelData === "Motherboard (EC)" ? "Motherboard" : modelData) / 100))
+                                        Rectangle {
+                                            anchors.verticalCenter: parent.verticalCenter
+                                            width: parent.width
+                                            height: 6
                                             radius: 3
                                             color: Qt.rgba(root.colorTextMuted.r, root.colorTextMuted.g, root.colorTextMuted.b, 0.22)
                                         }
-                                        contentItem: Item {
-                                            Rectangle {
-                                                width: parent.width * temperatureProgress.visualPosition
-                                                height: 6
-                                                radius: 3
-                                                color: root.getTemperatureColor(root.getFanTemperature(modelData === "Motherboard (EC)" ? "Motherboard" : modelData), modelData)
-                                            }
+                                        Rectangle {
+                                            anchors.left: parent.left
+                                            anchors.verticalCenter: parent.verticalCenter
+                                            width: parent.width * temperatureProgress.normalizedValue
+                                            height: 6
+                                            radius: 3
+                                            color: root.getTemperatureColor(root.getFanTemperature(modelData === "Motherboard (EC)" ? "Motherboard" : modelData), modelData)
                                         }
                                     }
                                 }
@@ -777,14 +807,16 @@ PlasmoidItem {
             Rectangle {
                 visible: root.controlProviderAvailable
                 Layout.fillWidth: true
-                Layout.preferredHeight: manualControlSwitch.checked ? 205 : 122
+                Layout.preferredHeight: controlPanelColumn.implicitHeight + 24
+                Layout.minimumHeight: controlPanelColumn.implicitHeight + 24
                 radius: 10
                 color: Qt.rgba(colorAccentPurple.r, colorAccentPurple.g, colorAccentPurple.b, 0.10)
                 border.color: Qt.rgba(colorAccentPurple.r, colorAccentPurple.g, colorAccentPurple.b, 0.32)
 
                 ColumnLayout {
+                    id: controlPanelColumn
                     anchors.fill: parent
-                    anchors.margins: 10
+                    anchors.margins: 12
                     spacing: 7
 
                     RowLayout {
@@ -925,11 +957,27 @@ PlasmoidItem {
                         Layout.fillWidth: true
                         spacing: 7
                         QQC2.Button {
+                            id: factoryModeButton
                             Layout.fillWidth: true
                             enabled: !manualControlSwitch.checked
+                            Layout.preferredHeight: 30
+                            Layout.minimumHeight: 30
                             text: "Factory (Quiet)"
                             palette.buttonText: root.colorTextMain
+                            contentItem: Text {
+                                text: factoryModeButton.text
+                                color: root.colorTextMain
+                                opacity: factoryModeButton.enabled ? 1.0 : 0.55
+                                font.pixelSize: 12
+                                font.bold: true
+                                horizontalAlignment: Text.AlignHCenter
+                                verticalAlignment: Text.AlignVCenter
+                                elide: Text.ElideRight
+                            }
                             background: Rectangle {
+                                implicitHeight: 30
+                                implicitWidth: 100
+                                opacity: factoryModeButton.enabled ? 1.0 : 0.55
                                 radius: 6
                                 color: root.fanControlMode === "factory" ? root.colorAccentPurple : Qt.rgba(root.colorAccentPurple.r, root.colorAccentPurple.g, root.colorAccentPurple.b, 0.16)
                                 border.color: root.colorAccentPurple
@@ -937,11 +985,27 @@ PlasmoidItem {
                             onClicked: root.requestControl("mode", "factory")
                         }
                         QQC2.Button {
+                            id: smartModeButton
                             Layout.fillWidth: true
                             enabled: !manualControlSwitch.checked
+                            Layout.preferredHeight: 30
+                            Layout.minimumHeight: 30
                             text: "Smart Autofan"
                             palette.buttonText: root.colorTextMain
+                            contentItem: Text {
+                                text: smartModeButton.text
+                                color: root.colorTextMain
+                                opacity: smartModeButton.enabled ? 1.0 : 0.55
+                                font.pixelSize: 12
+                                font.bold: true
+                                horizontalAlignment: Text.AlignHCenter
+                                verticalAlignment: Text.AlignVCenter
+                                elide: Text.ElideRight
+                            }
                             background: Rectangle {
+                                implicitHeight: 30
+                                implicitWidth: 100
+                                opacity: smartModeButton.enabled ? 1.0 : 0.55
                                 radius: 6
                                 color: root.fanControlMode === "smart" ? root.colorAccentCyan : Qt.rgba(root.colorAccentCyan.r, root.colorAccentCyan.g, root.colorAccentCyan.b, 0.16)
                                 border.color: root.colorAccentCyan
@@ -949,11 +1013,27 @@ PlasmoidItem {
                             onClicked: root.requestControl("mode", "smart")
                         }
                         QQC2.Button {
+                            id: turboModeButton
                             Layout.fillWidth: true
                             enabled: !manualControlSwitch.checked
+                            Layout.preferredHeight: 30
+                            Layout.minimumHeight: 30
                             text: "TURBO (100%)"
                             palette.buttonText: root.colorTextMain
+                            contentItem: Text {
+                                text: turboModeButton.text
+                                color: root.colorTextMain
+                                opacity: turboModeButton.enabled ? 1.0 : 0.55
+                                font.pixelSize: 12
+                                font.bold: true
+                                horizontalAlignment: Text.AlignHCenter
+                                verticalAlignment: Text.AlignVCenter
+                                elide: Text.ElideRight
+                            }
                             background: Rectangle {
+                                implicitHeight: 30
+                                implicitWidth: 100
+                                opacity: turboModeButton.enabled ? 1.0 : 0.55
                                 radius: 6
                                 color: root.fanControlMode === "turbo" ? root.colorCritical : Qt.rgba(root.colorCritical.r, root.colorCritical.g, root.colorCritical.b, 0.16)
                                 border.color: root.colorCritical
@@ -977,7 +1057,7 @@ PlasmoidItem {
             Text {
                 visible: !root.controlProviderAvailable && root.fanControlError.length > 0
                 Layout.fillWidth: true
-                text: "Fan controls unavailable. Install the Advanced driver provider and re-login to the desktop session."
+                text: "Fan controls unavailable. Install the Advanced driver provider and re-login to the desktop session." + (root.fanControlError.length > 0 ? "\n(" + root.fanControlError + ")" : "")
                 color: root.colorTextMuted
                 font.pixelSize: 10
                 wrapMode: Text.WordWrap
@@ -985,13 +1065,14 @@ PlasmoidItem {
 
             // MAIN CHART AREA
             Rectangle {
+                visible: root.showGraphs
                 Layout.fillWidth: true
                 Layout.fillHeight: true
                 Layout.minimumHeight: 200
-                color: themeIndex === 1 ? "transparent" : Qt.rgba(0, 0, 0, 0.2)
-                border.color: Qt.rgba(colorAccentPurple.r, colorAccentPurple.g, colorAccentPurple.b, 0.4)
-                border.width: themeIndex === 1 ? 0 : 1
-                radius: 12
+                color: graphStyle === 3 ? Qt.rgba(colorBgEnd.r, colorBgEnd.g, colorBgEnd.b, themeIndex === 1 ? 0.0 : 0.85) : (themeIndex === 1 ? "transparent" : Qt.rgba(0, 0, 0, 0.2))
+                border.color: graphStyle === 3 ? Qt.rgba(colorTextMuted.r, colorTextMuted.g, colorTextMuted.b, 0.45) : Qt.rgba(colorAccentPurple.r, colorAccentPurple.g, colorAccentPurple.b, 0.4)
+                border.width: themeIndex === 1 && graphStyle !== 3 ? 0 : 1
+                radius: graphStyle === 3 ? 6 : 12
 
                 ColumnLayout {
                     anchors.fill: parent
@@ -1028,18 +1109,21 @@ PlasmoidItem {
                                             Layout.fillWidth: true
                                             Layout.bottomMargin: 8
                                             Text {
+                                                visible: root.showFanNames && root.showGraphFanNames
                                                 text: modelData + " fan"
-                                                color: root.getFanTextColor(modelData)
+                                                color: graphStyle === 3 ? root.colorTextMain : root.getFanTextColor(modelData)
                                                 font.pixelSize: 12
                                                 font.bold: true
                                                 Layout.fillWidth: true
                                             }
+                                            Item { visible: !(root.showFanNames && root.showGraphFanNames); Layout.fillWidth: true }
                                             Text {
+                                                visible: root.showFanSpeed && root.showGraphRpm
                                                 text: {
                                                     let rpm = getFanRpmForRole(modelData)
                                                     return rpm < 0 ? "--- RPM" : rpm + " RPM"
                                                 }
-                                                color: root.getFanTextColor(modelData)
+                                                color: graphStyle === 3 ? root.colorTextMain : root.getFanTextColor(modelData)
                                                 font.pixelSize: 12
                                                 font.bold: true
                                             }
@@ -1052,16 +1136,17 @@ PlasmoidItem {
                                                 Layout.preferredWidth: 42
                                                 Layout.fillHeight: true
                                                 Repeater {
-                                                    model: kYAxisSteps + 1
+                                                    model: root.graphYAxisSteps + 1
                                                     Text {
-                                                        text: kMaxRpmScale - index * (kMaxRpmScale / kYAxisSteps)
+                                                        text: kMaxRpmScale - index * (kMaxRpmScale / root.graphYAxisSteps)
                                                         font.pixelSize: 9
                                                         font.bold: true
-                                                        y: (parent.height / kYAxisSteps) * index - height / 2
+                                                        y: (parent.height / root.graphYAxisSteps) * index - height / 2
                                                         anchors.right: parent.right
                                                         anchors.rightMargin: 5
                                                         color: {
-                                                            let rpm = kMaxRpmScale - index * (kMaxRpmScale / kYAxisSteps)
+                                                            let rpm = kMaxRpmScale - index * (kMaxRpmScale / root.graphYAxisSteps)
+                                                            if (graphStyle === 3) return colorTextMuted
                                                             if (rpm >= criticalThreshold) return colorCritical
                                                             if (rpm >= warningThreshold) return colorWarning
                                                             return colorAccentCyan
@@ -1078,41 +1163,57 @@ PlasmoidItem {
                                                 onPaint: {
                                                     let ctx = getContext("2d")
                                                     ctx.clearRect(0, 0, width, height)
-                                                    ctx.strokeStyle = Qt.rgba(colorAccentPurple.r, colorAccentPurple.g, colorAccentPurple.b, 0.36)
-                                                    ctx.lineWidth = 1
-                                                    for (let i = 0; i <= kYAxisSteps; i++) {
-                                                        let y = (height / kYAxisSteps) * i
-                                                        ctx.beginPath()
-                                                        ctx.moveTo(0, y)
-                                                        ctx.lineTo(width, y)
-                                                        ctx.stroke()
-                                                    }
-                                                    let timeDivisors = timeRange * 2
-                                                    for (let i = 0; i <= timeDivisors; i++) {
-                                                        let x = (width / timeDivisors) * i
-                                                        ctx.beginPath()
-                                                        ctx.moveTo(x, 0)
-                                                        ctx.lineTo(x, height)
-                                                        ctx.stroke()
+                                                    if (graphStyle === 0 || graphStyle === 1) {
+                                                        ctx.strokeStyle = Qt.rgba(colorAccentPurple.r, colorAccentPurple.g, colorAccentPurple.b, 0.36)
+                                                        ctx.lineWidth = 1
+                                                        for (let i = 0; i <= graphYAxisSteps; i++) {
+                                                            let y = (height / graphYAxisSteps) * i
+                                                            ctx.beginPath()
+                                                            ctx.moveTo(0, y)
+                                                            ctx.lineTo(width, y)
+                                                            ctx.stroke()
+                                                        }
+                                                        let timeDivisors = 4
+                                                        for (let i = 0; i <= timeDivisors; i++) {
+                                                            let x = (width / timeDivisors) * i
+                                                            ctx.beginPath()
+                                                            ctx.moveTo(x, 0)
+                                                            ctx.lineTo(x, height)
+                                                            ctx.stroke()
+                                                        }
+                                                    } else if (graphStyle === 3) {
+                                                        ctx.strokeStyle = Qt.rgba(colorTextMuted.r, colorTextMuted.g, colorTextMuted.b, 0.18)
+                                                        ctx.lineWidth = 1
+                                                        for (let i = 0; i <= kYAxisSteps; i++) {
+                                                            let y = (height / kYAxisSteps) * i
+                                                            ctx.beginPath()
+                                                            ctx.moveTo(0, y)
+                                                            ctx.lineTo(width, y)
+                                                            ctx.stroke()
+                                                        }
+                                                        ctx.strokeStyle = Qt.rgba(colorTextMuted.r, colorTextMuted.g, colorTextMuted.b, 0.28)
+                                                        ctx.strokeRect(0.5, 0.5, Math.max(0, width - 1), Math.max(0, height - 1))
                                                     }
 
-                                                    for (let threshold of [warningThreshold, criticalThreshold]) {
-                                                        if (threshold <= 0 || threshold >= kMaxRpmScale) continue
-                                                        let y = height - (threshold / kMaxRpmScale) * height
-                                                        ctx.beginPath()
-                                                        ctx.setLineDash([4, 3])
-                                                        ctx.strokeStyle = threshold === warningThreshold ? colorWarning : colorCritical
-                                                        ctx.lineWidth = 1
-                                                        ctx.moveTo(0, y)
-                                                        ctx.lineTo(width, y)
-                                                        ctx.stroke()
+                                                    if (showGraphThresholds) {
+                                                        for (let threshold of [warningThreshold, criticalThreshold]) {
+                                                            if (threshold <= 0 || threshold >= kMaxRpmScale) continue
+                                                            let y = height - (threshold / kMaxRpmScale) * height
+                                                            ctx.beginPath()
+                                                            ctx.setLineDash([4, 3])
+                                                            ctx.strokeStyle = threshold === warningThreshold ? colorWarning : colorCritical
+                                                            ctx.lineWidth = 1
+                                                            ctx.moveTo(0, y)
+                                                            ctx.lineTo(width, y)
+                                                            ctx.stroke()
+                                                        }
                                                     }
                                                     ctx.setLineDash([])
 
                                                     let field = modelData === "CPU" ? "cpu" : "gpu"
                                                     let seriesColor = root.getFanBaseIconColor(modelData)
                                                     let now = chartNow
-                                                    let rangeMs = timeRange * 3600 * 1000
+                                                    let rangeMs = timeRange * 60 * 1000
                                                     let segments = []
                                                     let activeSegment = []
                                                     for (let i = 0; i < fanHistory.length; i++) {
@@ -1170,14 +1271,28 @@ PlasmoidItem {
                                                             ctx.globalAlpha = 1.0
                                                             traceSegment(segment, true)
                                                             ctx.stroke()
+                                                        } else if (graphStyle === 3 && segment.length > 1) {
+                                                            traceSegment(segment, false)
+                                                            ctx.lineTo(segment[segment.length - 1].x, height)
+                                                            ctx.lineTo(segment[0].x, height)
+                                                            ctx.closePath()
+                                                            let areaGradient = ctx.createLinearGradient(0, 0, 0, height)
+                                                            areaGradient.addColorStop(0, Qt.rgba(seriesColor.r, seriesColor.g, seriesColor.b, 0.26).toString())
+                                                            areaGradient.addColorStop(1, Qt.rgba(seriesColor.r, seriesColor.g, seriesColor.b, 0.015).toString())
+                                                            ctx.fillStyle = areaGradient
+                                                            ctx.fill()
+                                                            traceSegment(segment, false)
+                                                            ctx.stroke()
                                                         } else {
                                                             traceSegment(segment, false)
                                                             ctx.stroke()
-                                                            for (let point of segment) {
-                                                                ctx.fillStyle = root.getFanDisplayColorForRpm(modelData, point.rpm).toString()
-                                                                ctx.beginPath()
-                                                                ctx.arc(point.x, point.y, 2.3, 0, Math.PI * 2)
-                                                                ctx.fill()
+                                                            if (graphStyle !== 3) {
+                                                                for (let point of segment) {
+                                                                    ctx.fillStyle = root.getFanDisplayColorForRpm(modelData, point.rpm).toString()
+                                                                    ctx.beginPath()
+                                                                    ctx.arc(point.x, point.y, 2.3, 0, Math.PI * 2)
+                                                                    ctx.fill()
+                                                                }
                                                             }
                                                         }
                                                     }
@@ -1202,24 +1317,27 @@ PlasmoidItem {
 
                         // X-AXIS TIME LABELS
                         Item {
+                            visible: root.graphStyle !== 3
                             Layout.fillWidth: true
                             Layout.preferredHeight: 20
 
                             Repeater {
-                                model: timeRange + 1
+                                model: 5
                                 Text {
                                     text: {
                                         let d = new Date(chartNow)
-                                        d.setHours(d.getHours() - (timeRange - index))
-                                        return ("0" + d.getHours()).slice(-2) + ":" + ("0" + d.getMinutes()).slice(-2)
+                                        d = new Date(chartNow - (timeRange * (4 - index) / 4) * 60 * 1000)
+                                        let label = ("0" + d.getHours()).slice(-2) + ":" + ("0" + d.getMinutes()).slice(-2)
+                                        if (timeRange <= 1) label += ":" + ("0" + d.getSeconds()).slice(-2)
+                                        return label
                                     }
                                     font.pixelSize: 11
                                     font.bold: true
                                     color: colorTextMuted
                                     x: {
                                         if (index === 0) return 42
-                                        if (index === timeRange) return parent.width - width
-                                        return 42 + ((parent.width - 42) / timeRange) * index - width / 2
+                                        if (index === 4) return parent.width - width
+                                        return 42 + ((parent.width - 42) / 4) * index - width / 2
                                     }
                                     anchors.bottom: parent.bottom
                                     anchors.bottomMargin: 0
@@ -1238,6 +1356,8 @@ PlasmoidItem {
                 fullView.requestGraphPaint()
             }
             function onGraphStyleChanged() { fullView.requestGraphPaint() }
+            function onColorTextMutedChanged() { fullView.requestGraphPaint() }
+            function onShowGraphThresholdsChanged() { fullView.requestGraphPaint() }
             function onWarningThresholdChanged() { fullView.requestGraphPaint() }
             function onCriticalThresholdChanged() { fullView.requestGraphPaint() }
             function onColorAccentCyanChanged() {
@@ -1287,10 +1407,24 @@ PlasmoidItem {
         }
     }
 
+    // Safety net: never stay "pending" forever if an executable source gives no answer.
+    Timer {
+        id: controlWatchdog
+        interval: 6000
+        repeat: false
+        running: root.controlRequestPending
+        onTriggered: {
+            root.controlRequestPending = false
+            let pending = controlDataSource.connectedSources.slice()
+            for (let i = 0; i < pending.length; i++) controlDataSource.disconnectSource(pending[i])
+        }
+    }
+
     Timer {
         interval: 5000
         repeat: true
         running: true
+        triggeredOnStart: true
         onTriggered: {
             if (!root.controlRequestPending && !root.controlInteractionActive) root.requestControlStatus()
         }
@@ -1305,9 +1439,6 @@ PlasmoidItem {
             chartNow = Date.now()
             fullView.requestGraphPaint()
 
-            if (Object.keys(fanData).length > 0) {
-                addFanSample(false)
-            }
         }
     }
 
@@ -1408,9 +1539,8 @@ PlasmoidItem {
     property var queuedControlRequest: null
     property var controlStatus: ({})
 
-    /** Store separate CPU/GPU peak values in one-minute history buckets. */
+    /** Store one CPU/GPU sample for every successful sensor response. */
     function addFanSample(forceNewPoint) {
-        if (typeof forceNewPoint === "undefined") forceNewPoint = false
         let now = Date.now()
         let sample = {
             cpu: getFanRpmForRole("CPU"),
@@ -1419,20 +1549,9 @@ PlasmoidItem {
         }
         if (sample.cpu < 0 && sample.gpu < 0) return
 
-        // History retention is independent from the selected viewport.
-        // This lets users switch from 2h to 5h/8h without losing older samples.
-        if (fanHistory.length === 0 || forceNewPoint || (now - _lastHistoryTime) >= kHistoryBucketMs) {
-            fanHistory.push(sample)
-            _lastHistoryTime = now
-        } else {
-            let lastIdx = fanHistory.length - 1
-            for (let role of ["cpu", "gpu"]) {
-                if (sample[role] >= 0 && (fanHistory[lastIdx][role] < 0 || sample[role] > fanHistory[lastIdx][role])) {
-                    fanHistory[lastIdx][role] = sample[role]
-                }
-            }
-            fanHistory[lastIdx].time = now
-        }
+        // Record only real sensor responses; chart repaint timers must not
+        // manufacture extra samples. Keep history across range changes.
+        fanHistory.push(sample)
 
         let cutoff = now - (kMaxHistoryHours * 3600 * 1000)
         while (fanHistory.length > 0 && fanHistory[0].time < cutoff) {
@@ -1474,7 +1593,7 @@ PlasmoidItem {
             hasData = Object.keys(fanData).length > 0 || Object.keys(tempData).length > 0
             let errors = (result.errors || []).join("; ")
             lastError = errors || (hasData ? "" : "No sensor data available")
-            if (Object.keys(fanData).length > 0) addFanSample()
+        if (Object.keys(fanData).length > 0) addFanSample()
         } catch (error) {
             clearSensorData("Invalid sensor response: " + error.toString())
         }
@@ -1606,6 +1725,11 @@ PlasmoidItem {
     }
 
     Component.onCompleted: {
+            if (plasmoid.configuration.timeRangeUnitVersion < 1) {
+                if ([2, 5, 8].indexOf(plasmoid.configuration.timeRange) >= 0)
+                    plasmoid.configuration.timeRange = timeRange
+                plasmoid.configuration.timeRangeUnitVersion = 1
+            }
         updateSensorData()
     }
 }

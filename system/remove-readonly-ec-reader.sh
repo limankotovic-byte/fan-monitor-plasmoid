@@ -16,7 +16,8 @@ rm -f /etc/modules-load.d/acer-nitro-ec-reader.conf
 rm -f /etc/modprobe.d/acer-nitro-ec-reader.conf
 rm -f /usr/libexec/acer-nitro-fan-monitor/ec-publisher.py
 rmdir /usr/libexec/acer-nitro-fan-monitor 2>/dev/null || true
-rm -rf /run/acer-nitro-fan-monitor
+# The runtime dir is shared with the fan control service; remove only the reader output.
+rm -f /run/acer-nitro-fan-monitor/rpm.json
 systemctl daemon-reload
 systemctl reset-failed acer-nitro-ec-reader.service || true
 # Do not unload ec_sys: another process may be using the kernel module.

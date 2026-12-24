@@ -2,7 +2,7 @@
 set -eu
 
 script_dir=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
-archive=$script_dir/acer-nitro-fan-monitor-2.2.0.plasmoid
+archive=$script_dir/acer-nitro-fan-monitor-2.5.0.plasmoid
 provider=${1:-}
 
 if [ "$(id -u)" -eq 0 ]; then
@@ -46,7 +46,20 @@ if ! command -v sudo >/dev/null 2>&1; then
     exit 1
 fi
 
+# The sensor providers ship systemd units. On other init systems (OpenRC, runit, s6)
+# only the widget itself is installed; the root services must be set up manually.
+if ! command -v systemctl >/dev/null 2>&1 || [ ! -d /run/systemd/system ]; then
+    echo "systemd was not detected (OpenRC/runit/s6 or similar)." >&2
+    echo "Installing only the widget. The sensor/control services are shipped as systemd units," >&2
+    echo "so start them with your init system manually:" >&2
+    echo "  read-only RPM : python3 system/acer_nitro_ec_publisher.py   (as root)" >&2
+    echo "  fan control   : python3 advanced/fan_control_service.py     (as root, after loading acer-nitro-ec-control)" >&2
+    echo "  copy advanced/fan_control_*.py to /usr/libexec/acer-nitro-fan-monitor/ first." >&2
+    provider=manual
+fi
+
 case "$provider" in
+    manual) ;;
     service)
         if ! sudo "$script_dir/system/install-readonly-ec-reader.sh"; then
             echo "Read-only provider setup failed. The widget package was not changed." >&2
@@ -62,16 +75,25 @@ case "$provider" in
     advanced-driver)
         if sudo test -d /sys/module/acer_nitro_ec_control; then
             if sudo systemctl is-active --quiet acer-nitro-fan-control.service; then
-                echo "Advanced driver and control service are already active. Keeping them in place."
+                echo "Advanced driver is already loaded. Refreshing the control service files."
+                if ! sudo "$script_dir/advanced/install-control-service.sh"; then
+                    echo "Control service update failed; see messages above." >&2
+                    exit 1
+                fi
                 if ! sudo "$script_dir/system/remove-readonly-ec-reader.sh"; then
                     echo "Advanced provider remains active, but the old reader could not be removed." >&2
                     echo "Both providers may publish duplicate readings. Remove the reader, then rerun this script." >&2
                     exit 1
                 fi
             else
-                echo "Advanced driver is loaded but its control service is not active." >&2
-                echo "Keeping the current state. Inspect the service, or remove the driver before retrying." >&2
-                exit 1
+                echo "Advanced driver is loaded but its control service is not active; starting it."
+                if ! sudo "$script_dir/advanced/install-control-service.sh"; then
+                    echo "Control service could not be started; see messages above." >&2
+                    exit 1
+                fi
+                if ! sudo "$script_dir/system/remove-readonly-ec-reader.sh"; then
+                    echo "Old reader could not be removed; duplicate readings are possible." >&2
+                fi
             fi
         elif ! sudo "$script_dir/advanced/install-hwmon-control-driver.sh"; then
             echo "Advanced driver setup failed; attempting the read-only EC service as a fallback." >&2
@@ -95,4 +117,17 @@ else
     kpackagetool6 -t Plasma/Applet -i "$archive"
 fi
 echo "Sensor provider selected: $provider"
-echo "Add or restart Acer Nitro Fan Monitor Plasmoid in Plasma to load the new version."
+if [ "$provider" = advanced-driver ] && ! id -nG | tr ' ' '\n' | grep -qx acer-nitro-control; then
+    echo "NOTE: log out and back in once so your session joins the acer-nitro-control group; until then fan controls stay unavailable."
+fi
+printf 'Restart Plasma now to load the new version? [y/N]: '
+answer=n
+if [ -t 0 ]; then IFS= read -r answer || answer=n; fi
+case "$answer" in
+    y|Y|yes|YES|д|Д|да|Да)
+        "$script_dir/restart-plasma.sh" || echo "Restart failed; run $script_dir/restart-plasma.sh manually." >&2
+        ;;
+    *)
+        echo "Skipped. Restart later with: $script_dir/restart-plasma.sh"
+        ;;
+esac

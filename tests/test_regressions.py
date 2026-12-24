@@ -157,12 +157,23 @@ class CompactUiRegressionTests(unittest.TestCase):
     def test_graph_style_is_independent_and_smooth_area_variant_is_available(self):
         config = (ROOT / "package/contents/ui/ConfigGeneral.qml").read_text(encoding="utf-8")
         self.assertIn('name="graphStyle" type="int"', CONFIG)
-        self.assertIn('<default>0</default>', CONFIG[CONFIG.index('name="graphStyle"'):])
+        self.assertIn('<default>1</default>', CONFIG[CONFIG.index('name="graphStyle"'):])
         self.assertIn('cfg_graphStyle: graphStyleComboBox.currentIndex', config)
-        self.assertIn('"Line with points", "Smooth line with area fill"', config)
+        self.assertIn('"Line with points", "Smooth line with area fill", "KDE Minimal (no grid)", "KDE System Monitor"', config)
         self.assertIn('if (graphStyle === 1 && segment.length > 1)', MAIN)
         self.assertIn('ctx.bezierCurveTo(', MAIN)
         self.assertIn('ctx.globalAlpha = 0.18', MAIN)
+        self.assertIn('if (graphStyle === 0 || graphStyle === 1)', MAIN)
+        self.assertIn('} else if (graphStyle === 3)', MAIN)
+        self.assertIn('color: graphStyle === 3 ? Qt.rgba(colorBgEnd.r', MAIN)
+        self.assertIn('ctx.strokeRect(0.5, 0.5', MAIN)
+        self.assertIn('} else if (graphStyle === 3 && segment.length > 1)', MAIN)
+        self.assertIn('ctx.createLinearGradient(0, 0, 0, height)', MAIN)
+        self.assertIn('graphYAxisSteps: graphStyle === 3 ? 4 : kYAxisSteps', MAIN)
+        self.assertIn('visible: root.graphStyle !== 3', MAIN)
+        self.assertIn('if (showGraphThresholds)', MAIN)
+        self.assertIn('name="showGraphThresholds" type="bool"', CONFIG)
+        self.assertIn('cfg_showGraphThresholds: graphThresholdsCheckBox.checked', config)
         self.assertIn('function onGraphStyleChanged()', MAIN)
 
     def test_refresh_icon_and_graph_grid_follow_selected_theme(self):
@@ -251,7 +262,7 @@ class CompactUiRegressionTests(unittest.TestCase):
 class GraphRegressionTests(unittest.TestCase):
     def test_history_is_independent_of_selected_viewport(self):
         self.assertIn("readonly property int kMaxHistoryHours: 8", MAIN)
-        self.assertIn("readonly property int kMaxHistoryPoints: 480", MAIN)
+        self.assertIn("readonly property int kMaxHistoryPoints: 30000", MAIN)
         self.assertIn("let cutoff = now - (kMaxHistoryHours * 3600 * 1000)", MAIN)
 
     def test_range_switch_does_not_clear_history(self):
@@ -259,6 +270,17 @@ class GraphRegressionTests(unittest.TestCase):
         self.assertIsNotNone(block)
         self.assertNotIn("fanHistory = []", block.group(1))
         self.assertNotIn("clearAndResetHistory", MAIN)
+
+    def test_short_time_ranges_and_legacy_hour_settings_are_supported(self):
+        self.assertIn('{ "value": 15, "text": "15 minutes" }', MAIN)
+        self.assertIn('{ "value": 1, "text": "60 seconds" }', MAIN)
+        self.assertIn('{ "value": 5, "text": "5 minutes" }', MAIN)
+        self.assertIn('{ "value": 10, "text": "10 minutes" }', MAIN)
+        self.assertIn('{ "value": 30, "text": "30 minutes" }', MAIN)
+        self.assertIn('{ "value": 60, "text": "1 hour" }', MAIN)
+        self.assertIn('plasmoid.configuration.timeRangeUnitVersion < 1', MAIN)
+        self.assertIn('plasmoid.configuration.timeRangeUnitVersion = 1', MAIN)
+        self.assertIn('let rangeMs = timeRange * 60 * 1000', MAIN)
 
     def test_chart_clock_is_reactive(self):
         self.assertIn("property real chartNow: Date.now()", MAIN)
@@ -285,14 +307,18 @@ class GraphRegressionTests(unittest.TestCase):
         self.assertNotIn('text: "Fan Speed Graph"', MAIN)
         self.assertIn('return rpm < 0 ? "--- RPM" : rpm + " RPM"', MAIN)
 
+    def test_graph_history_adds_one_point_for_each_sensor_response_only(self):
+        history = MAIN[MAIN.index("function addFanSample(forceNewPoint)"):MAIN.index("function updateSensorData()")]
+        self.assertIn("fanHistory.push(sample)", history)
+        self.assertNotIn("kHistoryBucketMs", MAIN)
+        chart_timer = MAIN[MAIN.index("/** Periodic chart refresh timer"):MAIN.index("// CORE LOGIC")]
+        self.assertNotIn("addFanSample", chart_timer)
+
     def test_panel_and_graph_readouts_obey_fan_selection(self):
         self.assertIn('if (fanDisplayMode === 1) return ["CPU"]', MAIN)
         self.assertIn('if (fanDisplayMode === 2) return ["GPU"]', MAIN)
         self.assertIn('model: root.getSelectedFanRoles()', MAIN)
         self.assertIn('Math.max(fanDisplayMode === 0 ? 165 : 95, compactFanRow.implicitWidth + 8)', MAIN)
-
-    def test_history_uses_one_minute_buckets(self):
-        self.assertIn("readonly property int kHistoryBucketMs: 60000", MAIN)
 
 
 class PackageSanityTests(unittest.TestCase):
@@ -322,7 +348,7 @@ class PackageSanityTests(unittest.TestCase):
         self.assertIn("Layout.maximumWidth: 230", config_ui)
 
     def test_metadata_version(self):
-        self.assertEqual(META["KPlugin"]["Version"], "2.2.0")
+        self.assertEqual(META["KPlugin"]["Version"], "2.5.0")
         self.assertEqual(META["KPlugin"]["Id"], "com.sexol123.acernitrofanmonitor")
 
     def test_config_xml_is_well_formed(self):
@@ -353,7 +379,7 @@ class AcerEcBackendTests(unittest.TestCase):
         self.assertIn("--advanced-driver", installer)
         self.assertIn("attempting the read-only EC service as a fallback", installer)
         self.assertIn("Both providers failed", installer)
-        self.assertIn("Advanced driver and control service are already active", installer)
+        self.assertIn("Advanced driver is already loaded. Refreshing the control service files", installer)
         self.assertIn("Advanced driver is loaded but its control service is not active", installer)
 
     def test_provider_switch_validates_before_stopping_the_current_provider(self):
@@ -549,6 +575,24 @@ class AcerEcBackendTests(unittest.TestCase):
         self.assertIn('model: ["Both fans", "CPU fan", "GPU fan"]', MAIN)
         self.assertIn('getFanRpmForRole(modelData)', MAIN)
         self.assertIn('name="fanDisplayMode"', CONFIG)
+
+
+class Round2Tests(unittest.TestCase):
+    def test_new_display_options_declared_everywhere(self):
+        xml = (ROOT / "package/contents/config/main.xml").read_text()
+        cfg = (ROOT / "package/contents/ui/ConfigGeneral.qml").read_text()
+        for name in ("showCompactRpm", "showGraphFanNames", "showGraphRpm", "showFanCards"):
+            self.assertIn(f'name="{name}"', xml)
+            self.assertIn(f"cfg_{name}", cfg)
+            self.assertIn(name, MAIN)
+
+    def test_installer_keeps_shared_runtime_dir(self):
+        script = (ROOT / "system/remove-readonly-ec-reader.sh").read_text()
+        self.assertNotIn("rm -rf /run/acer-nitro-fan-monitor", script)
+
+    def test_restart_script_present(self):
+        self.assertTrue((ROOT / "restart-plasma.sh").is_file())
+        self.assertIn("restart-plasma.sh", (ROOT / "install.sh").read_text())
 
 
 if __name__ == "__main__":

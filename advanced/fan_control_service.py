@@ -32,6 +32,13 @@ def find_hwmon(root="/sys/class/hwmon"):
                     matches.append(candidate)
         except OSError:
             continue
+    if len(matches) > 1:
+        # The read-only acer-nitro-ec driver registers the same chip name;
+        # only the control driver's platform device is writable by design.
+        control = [m for m in matches
+                   if (m / "device").resolve().name == "acer-nitro-ec-control"]
+        if len(control) == 1:
+            matches = control
     if len(matches) != 1:
         raise RuntimeError("AN515-44 control hwmon is missing or ambiguous")
     return matches[0]

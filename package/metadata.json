@@ -11,7 +11,7 @@
         "Icon": "computer",
         "Id": "com.sexol123.acernitrofanmonitor",
         "Name": "Acer Nitro Fan Monitor Plasmoid",
-        "Version": "2.2.0"
+        "Version": "2.5.0"
     },
     "KPackageStructure": "Plasma/Applet",
     "X-Plasma-API-Minimum-Version": "6.0",

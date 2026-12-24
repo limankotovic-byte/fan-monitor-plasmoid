@@ -10,6 +10,11 @@ KCM.SimpleKCM {
     property int cfg_updateInterval: 2000
     property alias cfg_showTemperature: showTemperatureCheckBox.checked
     property alias cfg_showFanSpeed: showFanSpeedCheckBox.checked
+    property alias cfg_showFanCards: showFanCardsCheckBox.checked
+    property alias cfg_showFanNames: showFanNamesCheckBox.checked
+    property alias cfg_showCompactRpm: showCompactRpmCheckBox.checked
+    property alias cfg_showGraphFanNames: showGraphFanNamesCheckBox.checked
+    property alias cfg_showGraphRpm: showGraphRpmCheckBox.checked
     property alias cfg_fanDisplayMode: fanDisplayCombo.currentIndex
     property alias cfg_fanSeparator: fanSeparatorField.text
     property alias cfg_hideFanSeparator: hideFanSeparatorCheckBox.checked
@@ -24,6 +29,8 @@ KCM.SimpleKCM {
     property alias cfg_criticalThreshold: criticalThresholdSpinBox.value
     property alias cfg_themeIndex: themeComboBox.currentIndex
     property alias cfg_graphStyle: graphStyleComboBox.currentIndex
+    property alias cfg_showGraphs: showGraphsCheckBox.checked
+    property alias cfg_showGraphThresholds: graphThresholdsCheckBox.checked
     property alias cfg_enableAnimation: enableAnimationCheckBox.checked
     property alias cfg_temperatureWarning: temperatureWarningSpinBox.value
     property alias cfg_temperatureCritical: temperatureCriticalSpinBox.value
@@ -45,12 +52,44 @@ KCM.SimpleKCM {
             model: ["Utterly Sweet (Solid)", "Clean Window (Transparent)", "Utterly Sweet (Translucent)", "Acer Nitro (Red)", "NVIDIA (Green)", "Dark (Graphite)", "Light (Silver)"]
         }
 
+        QQC2.CheckBox {
+            id: showGraphFanNamesCheckBox
+            Kirigami.FormData.label: "Graph Labels:"
+            text: "Show fan names in graphs"
+            checked: true
+        }
+
+        QQC2.CheckBox {
+            id: showGraphRpmCheckBox
+            text: "Show RPM in graphs"
+            checked: true
+        }
+
+        QQC2.CheckBox {
+            id: showCompactRpmCheckBox
+            Kirigami.FormData.label: "Compact View:"
+            text: "Show RPM next to fan icon"
+            checked: true
+        }
+
         QQC2.ComboBox {
             id: graphStyleComboBox
             Layout.preferredWidth: 250
             Layout.maximumWidth: 250
             Kirigami.FormData.label: "Graph Style:"
-            model: ["Line with points", "Smooth line with area fill"]
+            model: ["Line with points", "Smooth line with area fill", "KDE Minimal (no grid)", "KDE System Monitor"]
+        }
+
+        QQC2.CheckBox {
+            id: showGraphsCheckBox
+            Kirigami.FormData.label: "Graph Display:"
+            text: "Show fan graphs"
+        }
+
+        QQC2.CheckBox {
+            id: graphThresholdsCheckBox
+            Kirigami.FormData.label: "Threshold Lines:"
+            text: "Show warning and critical RPM lines"
         }
 
         QQC2.CheckBox {
@@ -96,8 +135,21 @@ KCM.SimpleKCM {
         }
 
         QQC2.CheckBox {
+            id: showFanCardsCheckBox
+            Kirigami.FormData.label: "Fan Cards:"
+            text: "Show CPU/GPU fan cards at the top"
+            checked: true
+        }
+
+        QQC2.CheckBox {
             id: showFanSpeedCheckBox
             Kirigami.FormData.label: "Show Fan Speeds:"
+            checked: true
+        }
+
+        QQC2.CheckBox {
+            id: showFanNamesCheckBox
+            Kirigami.FormData.label: "Show Fan Names:"
             checked: true
         }
 
@@ -307,7 +359,7 @@ KCM.SimpleKCM {
 
         QQC2.Label {
             Kirigami.FormData.label: "Version:"
-            text: "2.2.0"
+            text: "2.5.0"
         }
 
         QQC2.Label {
